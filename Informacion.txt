@@ -35,7 +35,8 @@ skills.html   → Habilidades: cards con barras animadas y stack completo
 about.html    → Sobre mí: bio, foto, timeline "Experiencia y Formación" y CV descargable
 contact.html  → Contacto: formulario + links a redes y CV
 
-Archivos principales: css/style.css · js/main.js · js/layout.js (nav y footer compartidos)
+Archivos principales: css/style.css · js/main.js · js/layout.js (nav y footer compartidos) ·
+  js/layer-viewer.js (visor de capas, solo cargado en projects.html)
 Backend contacto: apps-script/Code.gs (referencia; se despliega manualmente en script.google.com — ver sección 16)
 
 
@@ -151,21 +152,30 @@ Dock de logos por proyecto en projects.html: fila de logos de las herramientas u
 5. PROYECTOS EN projects.html  (orden actual — 6 proyectos)
 
 Proyecto 1 — Robot Armado  (3D / Motion)  ⚠ PENDIENTE DE ASSETS
-  Carpeta img:   assets/img/robot-armado/   (no existe aún — TODO placeholders)
-  Carpeta embed: assets/marmoset/robot-armado/  (no existe aún — TODO placeholder)
-  Portada:       assets/img/robot-armado/TODO-cover.webp
-  Galería (5 entradas, en orden):
-    1. YouTube (vídeo presentación final):    https://www.youtube.com/embed/TODO-video1
-    2. Marmoset Viewer embed (local HTML):    assets/marmoset/robot-armado/TODO-index.html
-    3. YouTube (vídeo capas/layers):          https://www.youtube.com/embed/TODO-video3
-    4. YouTube (skinning + animación):        https://www.youtube.com/embed/TODO-video4
-    5. Imagen UDIM/UV layout:                 assets/img/robot-armado/TODO-udims.webp
+  Carpeta img:   assets/img/robot-armado/   (creada en sesión 16, vacía — faltan las imágenes)
+                 └── visormultiple2/        (creada en sesión 16, vacía — imágenes del visor de la pestaña 2)
+  Portada:       assets/img/robot-armado/PantallaTituloRobot.webp (3840×2160; object-fit:cover, sin bandas)
+  Galería (5 pestañas, en orden — definida por el usuario en sesión 16):
+    (volumen inicial |vol:0.75 salvo el 4, a |vol:0.65)
+    1. YouTube:                    https://www.youtube.com/embed/F8jDqYB8Dvc  (youtu.be/F8jDqYB8Dvc)
+                                   autoplay + |q:hd2160 (pide 2160p a YouTube, best-effort)
+    2. Visor de capas:             layers:robot-armado  (js/layer-viewer.js, ver sesión 16)
+                                   7 capas en assets/img/robot-armado/visormultiple2/ (3840×2160):
+                                   Metalness · Wireframe · Albedo · FullQuality · Roughness · AO ·
+                                   Normals (.webp) → nombres mostrados: Metalness, Wireframe,
+                                   Albedo, Full Quality, Roughness, AO, Normal (siempre en inglés)
+    3. YouTube:                    https://www.youtube.com/embed/TODO-video3  ⚠ sin enlace aún
+    4. YouTube:                    https://www.youtube.com/embed/4SXWxFrN7AA  (youtu.be/4SXWxFrN7AA) vol:0.65
+    5. YouTube:                    https://www.youtube.com/embed/tZ5SVdxiPr4  (youtu.be/tZ5SVdxiPr4)
+  Ya no forman parte de la galería: el embed de Marmoset (antes pestaña 2, carpeta
+    assets/marmoset/robot-armado/ nunca creada) ni la imagen UDIM (antes pestaña 5)
   data-download-links: ",,,,  " (5 entradas vacías — se rellenarán con Drive links cuando existan)
   Subtítulo: Blender · 3ds Max · Tyflow · RizomUV · Substance 3D Painter · Marmoset Toolbag · After Effects
   Logos en dock: Blender · 3ds Max · tyFlow · RizomUV · Substance 3D Painter · Marmoset Toolbag · After Effects
   Descripción: escrita en ES y EN · enlace clicable a Sketchfab del entorno (archiwum_xyz)
   Bilingüe: data-desc + data-desc-en / data-title-en / data-cat-en
-  ⚠ NO incluido aún en el hero slideshow ni en "trabajos recientes" de index.html (requiere imagen real)
+  Incluido en index.html: 1ª diapositiva del hero slideshow y 1ª tarjeta de "trabajos
+    recientes" (sesión 16), con PantallaTituloRobot.webp
 
 Proyecto 2 — Exposición de Vivienda · Corona Renderer  (3D / Arquitectura)
   Carpeta: assets/img/exposicion-vivienda/
@@ -234,7 +244,7 @@ Proyecto 6 — Anuncio Conceptual Canon  (3D / Motion)
 6. INICIO — HERO SLIDESHOW (index.html, columna derecha)
 
 El hero de index.html muestra en la columna derecha un slideshow automático que cicla por los
-5 proyectos del portfolio con assets reales. Implementado como <a id="heroSlideLink"> con clase
+6 proyectos del portfolio (todos). Implementado como <a id="heroSlideLink"> con clase
 hero__img-wrap y hero__slideshow. Controlado por initHeroSlideshow() en js/main.js.
 
 Comportamiento:
@@ -249,7 +259,14 @@ Comportamiento:
   - Caption bilingüe: se actualiza automáticamente al cambiar idioma ES/EN
   - En móvil (<900px) el hero visual está oculto (display:none); el slideshow no afecta
 
-Slides (en orden) — Robot Armado NO está incluido aún (sin imagen real):
+Slides (en orden):
+  Slide 0 — Robot Armado  →  projects.html?open=0   (añadido en sesión 16, primera diapositiva)
+    img:    assets/img/robot-armado/PantallaTituloRobot.webp
+    modo:   diapositiva "inset" (.hero__slide--inset): imagen al 72 % del alto, centrada,
+            object-fit:cover (recorte por los lados), bordes superior/inferior fundidos en
+            degradado (mask-image) con el fondo var(--bg). Variables --slide-img-h / --slide-fade
+    cat ES/EN: 3D / Motion · 3D / Motion   ·   nombre ES/EN: Robot Armado · Armed Robot
+
   Slide 1 — Exposición de Vivienda  →  projects.html?open=1
     img:    assets/img/exposicion-vivienda/Artstation.webp
     modo:   object-fit:contain + fondo blur (hero__slide-blur) + position:relative en img
@@ -288,7 +305,12 @@ vacíos. El img necesita position:relative para pintarse encima del blur en el o
 
 Muestra los 3 primeros proyectos de projects.html con imagen real de portada.
 Cada tarjeta enlaza a projects.html?open=N (N = posición 0-based) para abrir el modal directo.
-Robot Armado (índice 0) NO aparece aquí todavía — sin imagen real.
+Desde la sesión 16: Robot Armado · Vivienda · Nuka-Cola (ESCALA salió de esta sección al
+entrar Robot Armado; sigue en el slideshow y en Proyectos).
+
+  Tarjeta 0 → Robot Armado
+    img: assets/img/robot-armado/PantallaTituloRobot.webp  (fondo blur + object-fit:contain)
+    href: projects.html?open=0
 
   Tarjeta 1 → Exposición de Vivienda
     img: assets/img/exposicion-vivienda/Artstation.webp  (object-fit:cover)
@@ -297,10 +319,6 @@ Robot Armado (índice 0) NO aparece aquí todavía — sin imagen real.
   Tarjeta 2 → Nuka-Cola: Holiday Spirit Never Ends
     img: assets/img/nuka-cola/PruebaPortada.webp  (fondo blur + object-fit:contain)
     href: projects.html?open=2
-
-  Tarjeta 3 → Anuncio Educativo ESCALA
-    img: assets/img/escala-anuncio/MiniaturaYoutube.webp  (fondo blur + object-fit:contain)
-    href: projects.html?open=3
 
 
 8. INICIO — STATS DEL HERO (index.html)
@@ -314,8 +332,9 @@ Robot Armado (índice 0) NO aparece aquí todavía — sin imagen real.
 
 assets/
 ├── img/
-│   ├── robot-armado/          ⚠ NO EXISTE AÚN — pendiente de assets reales
-│   │                            (TODO-cover.webp, TODO-udims.webp)
+│   ├── robot-armado/          ⚠ CARPETA CREADA (sesión 16), VACÍA — pendiente de assets reales
+│   │   └── visormultiple2/      (7 capas .webp 3840×2160 del visor de la pestaña 2, ~2,6 MB)
+│   │                            PantallaTituloRobot.webp (portada, 3840×2160)
 │   ├── exposicion-vivienda/   (6 imágenes .webp + originales .png)
 │   ├── escala-anuncio/        (10 archivos .webp + originales: 9 galería + 1 miniatura YouTube)
 │   ├── anuncio-canon/         (4 imágenes .webp + originales .jpg)
@@ -437,10 +456,11 @@ Completado:
       cuando se llama desde navegación fullscreen se pasa false para no reproducir en el modal
   ✓ Toggle de idioma dentro del modal (ES/EN por proyecto)
   ✓ Orden de proyectos: Robot Armado · Vivienda · Nuka-Cola · ESCALA · Dettlaff · Canon
-  ✓ Hero slideshow en index.html: 5 proyectos con assets reales, ciclo automático de 5s, crossfade,
+  ✓ Hero slideshow en index.html: los 6 proyectos, ciclo automático de 5s, crossfade,
       barra de progreso, dots de navegación, pausa/reanudación en hover, enlace al proyecto visible,
-      caption bilingüe · idx 1–5 (Robot Armado en idx 0 pendiente de imagen real)
-  ✓ Trabajos recientes de index.html con imágenes reales y enlaces directos a modal (open=1/2/3)
+      caption bilingüe · idx 0–5 (Robot Armado primera diapositiva desde sesión 16)
+  ✓ Trabajos recientes de index.html con imágenes reales y enlaces directos a modal (open=0/1/2:
+      Robot Armado · Vivienda · Nuka-Cola)
   ✓ Footer con links correctos: ArtStation · GitHub · LinkedIn
   ✓ Foto personal en about.html
   ✓ Timeline "Experiencia y Formación" actualizado (Outlander Games · ESCALA · UDIT)
@@ -504,12 +524,8 @@ Completado:
       etiqueta que sigue al cursor y colores en variables --lang-* — ver sesión 16
 
 Pendiente (Robot Armado):
-  ▸ Crear carpeta assets/img/robot-armado/ con imagen de portada y UDIM layout (.webp)
-  ▸ Crear carpeta assets/marmoset/robot-armado/ con el export del visor interactivo de Marmoset
-  ▸ Subir vídeos a YouTube y reemplazar los TODO-videoN en data-gallery
-  ▸ Añadir enlaces de Google Drive en data-download-links (al menos para la imagen UDIM)
-  ▸ Añadir Robot Armado al hero slideshow de index.html (slide + entrada en PROJECTS[])
-  ▸ Añadir Robot Armado a "trabajos recientes" de index.html
+  ▸ Enlace de YouTube del vídeo de la pestaña 3 (TODO-video3)
+  ▸ Revisión visual del visor de capas en escritorio y móvil (Live Server)
 
 Pendiente (general):
   ▸ Dominio propio (opcional) — actualmente publicado en subdominio gratuito de GitHub Pages
@@ -660,6 +676,180 @@ Novedades sesión 16 (diciembre 2026):
       — css/style.css: eliminados .nav__lang, .modal__lang y .lang-flag; nuevo bloque
         "Selector de idioma" junto a los estilos del nav
       — Pendiente de revisión visual del usuario en escritorio y móvil (Live Server)
+  ✓ Creada la carpeta assets/img/robot-armado/ (vacía) para las imágenes de Robot Armado
+      ("Armed Robot" en inglés), a petición del usuario. Nombre igual al que ya usan las
+      rutas TODO de projects.html. No se ha creado aún assets/marmoset/robot-armado/
+  ✓ Galería de Robot Armado redefinida por el usuario (5 pestañas) y nueva carpeta
+      assets/img/robot-armado/visormultiple2/ (vacía) para las imágenes del visor:
+      — data-gallery actualizado: 1 YouTube F8jDqYB8Dvc · 2 visor (placeholder
+        visormultiple2/TODO-visor.webp) · 3 YouTube TODO-video3 (sin enlace aún) · 4 YouTube
+        4SXWxFrN7AA · 5 YouTube tZ5SVdxiPr4. Enlaces youtu.be convertidos al formato
+        /embed/ que usa el resto de proyectos. Después, a petición del usuario, los 4
+        vídeos (incluido el TODO-video3) llevan |vol:0.75 como volumen inicial
+      — Se retiran el embed de Marmoset (pestaña 2 anterior) y la imagen UDIM (pestaña 5
+        anterior). data-download-links se mantiene con 5 entradas vacías
+      — La pestaña 2 se definió después como visor de capas (entrada siguiente)
+  ✓ Visor de capas en franjas diagonales (pestaña 2 de Robot Armado), con plan presentado y
+      confirmado por el usuario. Decisiones: 7 capas (no 8: sin Height), inclinación 10°
+      respecto a la vertical en forma "/" (ajustada para 7 franjas en 16:9: el desplazamiento
+      arriba-abajo de cada línea es ~70 % del ancho de franja), nombres girados siguiendo la
+      diagonal y leídos de abajo arriba, siempre en inglés
+      — Nuevo js/layer-viewer.js (sin librerías, independiente de main.js): LAYER_SETS al
+        principio del archivo = lista de juegos de capas {folder, layers:[{name,file}]} →
+        cambiar/añadir/reordenar capas = editar la lista. API: LayerViewer.mount(container,
+        id, {fill, lazy}) → {destroy, isFull, exitFull}. También se monta solo en cualquier
+        página con <div data-layer-viewer="id"></div>
+      — Técnica: imágenes apiladas recortadas con clip-path:polygon (en %, así que no hay que
+        recalcular al redimensionar); 6 líneas en un SVG superpuesto (viewBox 0-100,
+        preserveAspectRatio none, vector-effect non-scaling-stroke) con una línea invisible
+        más ancha como área de agarre (20 px ratón / 32 px táctil, cursor ew-resize). La
+        posición de cada línea se guarda como fracción del ancho a media altura
+      — Arrastre con Pointer Events + setPointerCapture; las líneas no se cruzan y cada franja
+        conserva --lv-min-strip (24 px; se reduce sola si el visor es muy estrecho), también
+        en el lado estrecho de la primera y la última franja. touch-action:none en las líneas,
+        pan-y en el escenario (sin zoom por doble toque, scroll vertical permitido) y
+        preventDefault en touchstart de las líneas; user-select:none
+      — Doble clic / doble toque (detección propia: 2 pointerup < 300 ms y < 25 px, sin
+        arrastre): la capa crece hasta ocupar todo el visor animando su clip-path, las líneas
+        y nombres se desvanecen y aparece su nombre arriba a la izquierda. Doble clic o Esc
+        vuelve a las franjas con las líneas donde estaban. Esc se escucha en captura en
+        window: sale de la capa ampliada sin cerrar el modal
+      — Carga: el escenario está oculto (aviso "Loading…") hasta que las 7 imágenes cargan y
+        se decodifican (decode() con límite de 1,5 s); si alguna falla, aviso "Layers could
+        not be loaded". En el modal se cargan sin lazy (el visor se crea al abrir la pestaña);
+        en una página, lazy automático si el visor empieza fuera de la primera pantalla
+      — Tamaño: en el modal (modo fill) ocupa la caja 16:9 de la galería y encaja la imagen
+        con su proporción; fuera del modal, ancho completo y alto por aspect-ratio
+      — css/style.css: bloque "LAYER VIEWER" tras .modal__media; variables en .layer-viewer:
+        --lv-tilt, --lv-min-strip, --lv-duration, --lv-line-color, --lv-line-color-active
+        (= --accent), --lv-line-width, --lv-hit-width, --lv-label-color, --lv-label-font,
+        --lv-label-size, --lv-label-offset, --lv-badge-bg, --lv-badge-color, --lv-bg.
+        prefers-reduced-motion: sin transiciones
+      — js/main.js (initModal): entrada "layers:<id>" en data-gallery (isLayers); el visor se
+        monta en renderGallery y se destruye al cambiar de pestaña o cerrar el modal; el
+        swipe táctil de la galería no cambia de pestaña sobre el visor (igual que con los
+        embeds); el clic no abre el visor fullscreen; si se navega en fullscreen hasta esta
+        pestaña, se cierra y se muestra en el modal (igual que los vídeos)
+      — projects.html: pestaña 2 = layers:robot-armado; <script src="js/layer-viewer.js">
+        antes de main.js
+      — Probado en Chrome headless (página de prueba fuera del proyecto) a 900 px y 340 px de
+        ancho: reparto inicial, límites del arrastre y doble clic → capa ampliada. Pendiente
+        la prueba real del usuario con ratón y dedo
+  ✓ Ajustes del visor de capas, a petición del usuario (dudas resueltas antes con
+      AskUserQuestion):
+      — Orden: Full Quality y Metalness intercambiados → Metalness · Wireframe · Albedo ·
+        Full Quality · Roughness · AO · Normal (solo se tocó LAYER_SETS)
+      — Ampliar capa con UN clic/toque (antes doble); otro clic vuelve a las franjas; Esc
+        sigue funcionando. Un arrastre (> 6 px) no cuenta como clic. Se eliminó la detección
+        de doble toque. Cursor zoom-in en franjas y zoom-out con la capa ampliada
+      — Nombres de las capas: el usuario pidió acercarlos a la línea, pero al ver las opciones
+        decidió dejarlos donde estaban (sin cambios)
+      — Nuevo botón ⤢ en la esquina inferior derecha del visor (.layer-viewer__max): abre el
+        visor completo (todas las franjas) a pantalla completa, con la misma capa oscura que
+        el visor fullscreen de imágenes (.layer-viewer-max, rgba(0,0,0,.96), z-index 300). Es
+        el MISMO visor movido a la capa (no una copia): arrastre, clic para ampliar capa y
+        posiciones de las líneas se conservan al entrar y al salir. Se sale con el mismo
+        botón (icono de reducir), Esc (si hay capa ampliada, Esc primero reduce la capa) o
+        clic en el fondo. Maximizado, ← → no cambian de pestaña de la galería.
+        aria-label/title bilingüe según <html lang>. En el modal el botón va encima del
+        contador "N / M" (.modal__media .layer-viewer__max { bottom: 2.3rem })
+      — Corregido: las líneas/nombres del visor (z-index internos 50–53) quedaban por encima
+        de las flechas ‹ › y del contador de la galería; .layer-viewer lleva ahora
+        isolation:isolate
+      — Probado en Chrome headless: orden nuevo, clic simple ampliar/volver, arrastre sin
+        activar clic, maximizar con líneas conservadas, restaurar (vuelve al modal, sin
+        capas sobrantes) y contador visible bajo el botón
+  ✓ Robot Armado, a petición del usuario:
+      — Portada: PantallaTituloRobot.webp (3840×2160) en data-img, en el fondo desenfocado y
+        en la <img> de la tarjeta (se mantiene el formato blur + object-fit:contain que ya
+        tenía la tarjeta, así se ve el título completo en la tarjeta 21:9)
+      — Vídeo 1 (pestaña 1): ya se reproducía solo al abrir el modal (autoplay=1). Nuevo
+        sufijo |q:<calidad> en data-gallery (parseMedia en js/main.js) → añade &vq=<calidad>
+        a la URL del iframe y lo envía con setPlaybackQuality al cargar (renderGallery y
+        setFsMedia; sin sufijo sigue pidiendo hd1080). Vídeo 1 con |q:hd2160. ⚠ Best-effort:
+        YouTube no garantiza la calidad pedida en embeds (ignora vq/setPlaybackQuality
+        desde 2018-2019) y la elige según tamaño del reproductor y conexión; en la caja de
+        ~900 px del modal lo normal es 1080p, y 2160p al pasar a pantalla completa en
+        YouTube. Autoplay con sonido: funciona al abrir la tarjeta con un clic; desde un
+        enlace ?open=N el navegador puede bloquearlo hasta la primera interacción
+      — Vídeo 4: volumen inicial |vol:0.65 (antes 0.75)
+      — Visor de capas: nombres de las capas (--lv-label-color) y nombre de la capa ampliada
+        (--lv-badge-color) en var(--accent) → color de acento de la página (Arena dorada
+        #c9a87c en projects.html)
+  ✓ Robot Armado en Inicio (index.html), a petición del usuario (aclarado antes de
+      implementar: "trabajos recientes" sigue con 3 tarjetas = los 3 más recientes, y en el
+      slideshow Robot Armado va primero):
+      — Hero slideshow: nueva diapositiva data-idx="0" con PantallaTituloRobot.webp (fondo
+        blur + contain, igual que las demás 16:9), activa al cargar; las otras 5 pasan a
+        data-idx 1–5; 6º punto de navegación (data-slide="5"); caption inicial del HTML
+        "3D / Motion · Robot Armado". js/main.js: entrada nueva al principio de PROJECTS[] en
+        initHeroSlideshow() (Robot Armado / Armed Robot, idx 0 → projects.html?open=0). El
+        href inicial del enlace ya era ?open=0, ahora coincide con la primera diapositiva
+      — Trabajos recientes: tarjeta Robot Armado (?open=0, fondo blur + contain) como primera;
+        sale la tarjeta de ESCALA. Siguen siendo 3 → la cascada de entrada y la cuadrícula de
+        3 columnas no cambian
+  ✓ Portada de Robot Armado sin bandas vacías, a petición del usuario (tras ver una vista
+      previa comparativa generada fuera del proyecto): en la tarjeta de projects.html y en la
+      diapositiva 0 del slideshow de index.html se quitan el fondo desenfocado y el
+      object-fit:contain inline → la imagen usa el object-fit:cover por defecto de
+      .project-item__media / .hero__img-wrap img (recorte centrado: ~12 % arriba y abajo en
+      la tarjeta 21:9 de escritorio; los lados en el slideshow 4:5). La tarjeta de "trabajos
+      recientes" (16:9, misma proporción que la imagen) no tenía bandas y se deja igual
+  ✓ Slideshow de Inicio — imagen de Robot Armado algo más pequeña, a petición del usuario,
+      elegida entre 6 vistas previas generadas fuera del proyecto (A-C con bandas
+      desenfocadas, D-F con bordes en degradado; el usuario eligió E: 72 % del alto +
+      degradado):
+      — Nueva variante reutilizable de diapositiva .hero__slide--inset (css/style.css, tras
+        .hero__slide-blur): display:flex centrado en vertical, fondo var(--bg); la <img>
+        ocupa --slide-img-h: 72% del alto (ancho completo, object-fit:cover → recorta los
+        lados) y lleva mask-image con un degradado de --slide-fade: 18% arriba y abajo → la
+        imagen se funde con el fondo, sin franja marcada
+      — index.html: la diapositiva 0 (Robot Armado) lleva la clase hero__slide--inset. Las
+        demás diapositivas y el zoom 1.03 en hover no cambian. El degradado inferior también
+        mejora la lectura de la leyenda (categoría + nombre + puntos)
+      — La tarjeta de projects.html sigue en object-fit:cover a todo el tamaño (sin cambios)
+      — Comprobado con una captura de index.html en Chrome headless a 1440×900
+  ✓ Visor de capas — tamaños de texto y zoom, a petición del usuario (dudas resueltas antes
+      con AskUserQuestion: zoom solo a pantalla completa; mover arrastrando + rueda; nombre de
+      la esquina más grande siempre; pellizco en táctil):
+      — Nombres de las franjas más grandes con el visor maximizado (⤢): --lv-label-size pasa
+        de 0.72rem a 0.95rem en .layer-viewer.is-maximized
+      — Nombre de la capa ampliada (esquina superior izquierda): nueva variable
+        --lv-badge-size, 0.85rem en la ventana del proyecto (antes 0.72rem) y 1.1rem a
+        pantalla completa; padding en em para que crezca con el texto
+      — Zoom con la rueda del ratón en la posición exacta del cursor (acercar y alejar), solo
+        con el visor a pantalla completa y una capa ampliada. Fuera de ese caso la rueda
+        funciona como siempre (desplaza la ventana del proyecto). Implementado con transform
+        translate+scale (transform-origin 0 0) sobre la <img> de la capa; zoom entre 1× y 8×
+        (MAX_ZOOM) y sensibilidad WHEEL_SPEED en js/layer-viewer.js; la imagen siempre cubre
+        el visor (sin huecos al mover/alejar)
+      — Con zoom, arrastrar mueve la imagen (cursor grab/grabbing); un clic sin arrastrar
+        sigue volviendo a las franjas
+      — Táctil (solo a pantalla completa): pellizco con dos dedos = zoom en el punto entre los
+        dedos, y arrastrar con un dedo mueve la imagen ampliada; touch-action:none en el
+        escenario solo cuando está maximizado. Un pellizco nunca cuenta como clic
+      — El zoom se reinicia al ampliar otra capa, al volver a las franjas y al salir de
+        pantalla completa
+      — Probado en Chrome headless: nombres más grandes a pantalla completa, zoom con rueda
+        anclado al cursor (punto 49 %/52 % → medido 48,95 %/51,97 % tras el zoom), arrastre
+        con zoom sin salir de la capa. El pellizco no se puede simular aquí: pendiente de
+        prueba real en móvil
+  ✓ Visor de capas — botón de descarga por capa, a petición del usuario (enlaces de Google
+      Drive proporcionados por el usuario para las 7 capas):
+      — LAYER_SETS (js/layer-viewer.js): nuevo campo opcional "download" en cada capa con su
+        enlace de Drive (uc?export=download&id=...). Robot Armado: Metalness 1YaRt63s…,
+        Wireframe 1_EKsSNL…, Albedo 1DScT-nd…, Full Quality 1-XmjsYI…, Roughness 1d4o2qOj…,
+        AO 154NcqOY…, Normal 1b1_Fs0J… (ids completos en el archivo)
+      — Al ampliar una capa (en la ventana del proyecto y a pantalla completa) aparece el botón
+        "Descargar" / "Download" abajo en el centro, con las mismas clases que el de la
+        galería (.gallery__download) → mismo aspecto, y refreshModalText de main.js actualiza
+        su texto si se cambia el idioma dentro del modal. Clase extra .layer-viewer__download
+        (z-index 54, oculto con [hidden] en la vista de franjas). Pulsarlo no cierra la capa.
+        aria-label con el nombre de la capa ("Descargar — Roughness")
+      — Las capas sin "download" no muestran botón. data-download-links del proyecto no
+        cambia (la pestaña 2 sigue sin botón propio a nivel de galería)
+      — Probado en Chrome headless: oculto en franjas, visible al ampliar, enlace correcto y
+        el clic en el botón no sale de la capa
   ✓ Colores del selector de idioma adaptados a la web, a petición del usuario (sustituyen a
       los provisionales neutros de fondo claro): píldora oscura #141414 (= --bg-card) con
       borde #2a2a2a, que pasa a var(--accent) en hover (mismo patrón que tenía el antiguo

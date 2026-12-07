@@ -493,6 +493,23 @@ ul { list-style: none; }
   transform: scale(1.08);
 }
 
+/* Diapositiva "inset": la imagen no llena todo el alto; se centra y sus bordes
+   superior e inferior se funden en degradado con el fondo oscuro (sin bandas
+   marcadas). Usada en Robot Armado. Ajustes: --slide-img-h (alto de la imagen)
+   y --slide-fade (alto de cada degradado, relativo a la imagen). */
+.hero__slide--inset {
+  --slide-img-h: 72%;
+  --slide-fade: 18%;
+  display: flex;
+  align-items: center;
+  background: var(--bg);
+}
+.hero__slide--inset > img {
+  height: var(--slide-img-h);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--slide-fade), #000 calc(100% - var(--slide-fade)), transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 var(--slide-fade), #000 calc(100% - var(--slide-fade)), transparent 100%);
+}
+
 .hero__slideshow:hover .hero__slide--active > img { transform: scale(1.03); }
 
 .hero__slide-caption {
@@ -1030,6 +1047,233 @@ ul { list-style: none; }
 
 /* Gallery navigation inside modal */
 .modal__media { position: relative; }
+
+/* ============================================================
+   LAYER VIEWER — visor de capas en franjas diagonales
+   (js/layer-viewer.js). Ajustes en las variables de .layer-viewer.
+   ============================================================ */
+.layer-viewer {
+  --lv-tilt: 10deg;                                /* inclinación de las líneas respecto a la vertical ("/") */
+  --lv-min-strip: 24px;                            /* ancho mínimo de cada franja */
+  --lv-duration: 350ms;                            /* transición de ampliar/reducir capa */
+  --lv-line-color: rgba(232, 224, 208, 0.75);      /* líneas de separación */
+  --lv-line-color-active: var(--accent);           /* línea al pasar el ratón / arrastrar */
+  --lv-line-width: 1.5px;                          /* grosor visible de las líneas */
+  --lv-hit-width: 20px;                            /* área de agarre (invisible) */
+  --lv-label-color: var(--accent);                 /* nombre de cada capa (= acento de la página) */
+  --lv-label-font: var(--font-mono);
+  --lv-label-size: 0.72rem;
+  --lv-label-offset: 0.6rem;                       /* separación del nombre respecto al borde superior */
+  --lv-badge-size: 0.85rem;                        /* nombre de la capa ampliada (esquina) */
+  --lv-badge-bg: rgba(10, 10, 10, 0.65);           /* fondo del nombre en vista ampliada */
+  --lv-badge-color: var(--accent);                 /* nombre de la capa ampliada */
+  --lv-bg: var(--bg);                              /* fondo mientras carga / bandas */
+
+  position: relative;
+  width: 100%;
+  background: var(--lv-bg);
+  isolation: isolate;          /* sus z-index internos no tapan las flechas/contador de la galería */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media (pointer: coarse) {
+  .layer-viewer { --lv-hit-width: 32px; }
+}
+/* Ocupa toda la caja del contenedor (p. ej. la galería 16:9 del modal) */
+.layer-viewer--fill {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.layer-viewer__stage {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  touch-action: pan-y;          /* sin zoom por doble toque; scroll vertical permitido */
+  cursor: zoom-in;              /* clic = ampliar capa */
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.layer-viewer--fill .layer-viewer__stage { flex: none; }
+.layer-viewer.is-ready .layer-viewer__stage { opacity: 1; }
+
+.layer-viewer__stage .layer-viewer__layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  pointer-events: none;
+  cursor: default;
+  transition: clip-path var(--lv-duration) ease;
+}
+.layer-viewer.is-dragging .layer-viewer__layer { transition: none; }
+
+.layer-viewer__lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 50;
+  transition: opacity var(--lv-duration) ease;
+}
+.layer-viewer__line {
+  stroke: var(--lv-line-color);
+  stroke-width: var(--lv-line-width);
+  vector-effect: non-scaling-stroke;
+  transition: stroke 150ms ease;
+}
+.layer-viewer__hit {
+  stroke: transparent;
+  stroke-width: var(--lv-hit-width);
+  vector-effect: non-scaling-stroke;
+  pointer-events: stroke;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.layer-viewer__divider.is-active .layer-viewer__line { stroke: var(--lv-line-color-active); }
+@media (hover: hover) {
+  .layer-viewer__divider:hover .layer-viewer__line { stroke: var(--lv-line-color-active); }
+}
+
+/* Nombre de cada capa: punto de anclaje arriba en el centro de la franja,
+   girado como las líneas; el texto termina en el anclaje y se lee de abajo arriba */
+.layer-viewer__label {
+  position: absolute;
+  top: var(--lv-label-offset);
+  width: 0;
+  height: 0;
+  z-index: 51;
+  pointer-events: none;
+  transform: rotate(calc(-90deg + var(--lv-tilt)));
+  transition: opacity var(--lv-duration) ease;
+}
+.layer-viewer__label span {
+  position: absolute;
+  right: 0;
+  top: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  font-family: var(--lv-label-font);
+  font-size: var(--lv-label-size);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lv-label-color);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+/* Vista ampliada de una capa */
+.layer-viewer__badge {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 52;
+  padding: 0.3em 0.75em;
+  font-family: var(--lv-label-font);
+  font-size: var(--lv-badge-size);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lv-badge-color);
+  background: var(--lv-badge-bg);
+  border-radius: var(--radius);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--lv-duration) ease;
+}
+.layer-viewer.is-full .layer-viewer__badge { opacity: 1; }
+.layer-viewer.is-full .layer-viewer__lines,
+.layer-viewer.is-full .layer-viewer__label { opacity: 0; }
+.layer-viewer.is-full .layer-viewer__hit { pointer-events: none; }
+.layer-viewer.is-full .layer-viewer__stage { cursor: zoom-out; }
+.layer-viewer__download { z-index: 54; cursor: pointer; }
+.layer-viewer__download[hidden] { display: none; }
+/* Con zoom (solo a pantalla completa): arrastrar mueve la imagen */
+.layer-viewer.is-zoomed .layer-viewer__stage { cursor: grab; }
+.layer-viewer.is-zoomed.is-panning .layer-viewer__stage { cursor: grabbing; }
+.layer-viewer__stage .layer-viewer__layer { transform-origin: 0 0; }
+
+/* Botón maximizar / salir (esquina inferior derecha) */
+.layer-viewer__max {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 53;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  background: rgba(10, 10, 10, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.layer-viewer__max:hover,
+.layer-viewer__max:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: rgba(10, 10, 10, 0.9);
+  outline: none;
+}
+/* En la galería del modal la esquina la ocupa el contador "N / M": el botón va encima */
+.modal__media .layer-viewer__max { bottom: 2.3rem; }
+
+/* Visor maximizado: misma capa oscura que el visor fullscreen de imágenes */
+.layer-viewer-max {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: rgba(0, 0, 0, 0.96);
+  opacity: 0;
+  transition: opacity 0.2s var(--ease);
+}
+.layer-viewer-max.is-open { opacity: 1; }
+.layer-viewer.is-maximized {
+  inset: 2.5vh 2.5vw;
+  background: transparent;
+  --lv-label-size: 0.95rem;    /* nombres de las franjas más grandes a pantalla completa */
+  --lv-badge-size: 1.1rem;     /* y el de la capa ampliada */
+}
+/* A pantalla completa los gestos táctiles son del visor (pellizco / mover) */
+.layer-viewer.is-maximized .layer-viewer__stage { touch-action: none; }
+
+/* Aviso de carga / error */
+.layer-viewer__status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--lv-label-font);
+  font-size: var(--lv-label-size);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+.layer-viewer:not(.layer-viewer--fill):not(.is-ready) { min-height: 8rem; }
+.layer-viewer.is-ready .layer-viewer__status { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .layer-viewer__stage,
+  .layer-viewer__layer,
+  .layer-viewer__lines,
+  .layer-viewer__label,
+  .layer-viewer__badge,
+  .layer-viewer__status,
+  .layer-viewer-max { transition: none; }
+}
+
 .gallery__prev,
 .gallery__next {
   position: absolute;

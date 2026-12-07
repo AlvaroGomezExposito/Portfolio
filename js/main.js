@@ -574,6 +574,7 @@ function initModal() {
   const fsCounter    = document.getElementById('fsCounter');
   let galleryState    = null;
   let fullscreenState = null;
+  let activeLayerViewer = null;  // visor de capas montado en la galería (js/layer-viewer.js)
 
   function isVideo(src) {
     return /\.(mp4|webm|ogg|mov)$/i.test(src.split('|')[0]);
@@ -587,8 +588,19 @@ function initModal() {
     return /\.html?$/i.test(src.split('|')[0]);
   }
 
-  function requestYoutubeHQ(iframe) {
-    iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setPlaybackQuality', args: ['hd1080'] }), '*');
+  // Entrada "layers:<id>" en data-gallery → visor de capas (LAYER_SETS en js/layer-viewer.js)
+  function isLayers(src) {
+    return src.startsWith('layers:');
+  }
+
+  function destroyLayerViewer() {
+    if (activeLayerViewer) { activeLayerViewer.destroy(); activeLayerViewer = null; }
+  }
+
+  // Calidad pedida a YouTube (best-effort: YouTube puede ignorarla según el tamaño
+  // del reproductor y la conexión). Por defecto hd1080; por entrada con |q:hd2160.
+  function requestYoutubeHQ(iframe, quality) {
+    iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setPlaybackQuality', args: [quality || 'hd1080'] }), '*');
   }
 
   function parseMedia(entry) {
@@ -596,17 +608,20 @@ function initModal() {
     const src = parts[0].trim();
     const volPart = parts.find(p => p.startsWith('vol:'));
     const volume = volPart ? parseFloat(volPart.split(':')[1]) : null;
-    return { src, volume };
+    const qPart = parts.find(p => p.startsWith('q:'));
+    const quality = qPart ? qPart.split(':')[1].trim() : null;
+    return { src, volume, quality };
   }
 
   function setFsMedia(entry) {
-    const { src, volume } = parseMedia(entry);
+    const { src, volume, quality } = parseMedia(entry);
     if (isYoutube(src)) {
-      fsMedia.innerHTML = `<iframe src="${src}?autoplay=1&enablejsapi=1" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:0;"></iframe>`;
+      const vq = quality ? `&vq=${quality}` : '';
+      fsMedia.innerHTML = `<iframe src="${src}?autoplay=1&enablejsapi=1${vq}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:0;"></iframe>`;
       {
         const iframe = fsMedia.querySelector('iframe');
         if (iframe) iframe.addEventListener('load', () => {
-          requestYoutubeHQ(iframe);
+          requestYoutubeHQ(iframe, quality);
           if (volume !== null) iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [Math.round(volume * 100)] }), '*');
         });
       }
@@ -642,7 +657,7 @@ function initModal() {
     fullscreenState.idx = (fullscreenState.idx + dir + fullscreenState.imgs.length) % fullscreenState.imgs.length;
     const entry = fullscreenState.imgs[fullscreenState.idx];
     const { src } = parseMedia(entry);
-    if (isYoutube(src) || isVideo(src)) {
+    if (isYoutube(src) || isVideo(src) || isLayers(src)) {
       const newIdx = fullscreenState.idx;
       closeFullscreen();
       if (galleryState) {
@@ -678,10 +693,13 @@ function initModal() {
 
   // ── Modal gallery ──────────────────────────────────────────
   function renderGallery(mediaWrap, imgs, idx, title, autoplay = true) {
-    const { src, volume } = parseMedia(imgs[idx]);
+    destroyLayerViewer();
+    const { src, volume, quality } = parseMedia(imgs[idx]);
     let mediaEl;
-    if (isYoutube(src)) {
-      const apParam = autoplay ? '?autoplay=1&enablejsapi=1' : '?enablejsapi=1';
+    if (isLayers(src)) {
+      mediaEl = `<div class="layer-viewer-slot"></div>`;
+    } else if (isYoutube(src)) {
+      const apParam = (autoplay ? '?autoplay=1&enablejsapi=1' : '?enablejsapi=1') + (quality ? `&vq=${quality}` : '');
       mediaEl = `<iframe src="${src}${apParam}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="width:100%;height:100%;border:0;"></iframe>`;
     } else if (isEmbed(src)) {
       mediaEl = `<iframe src="${src}" frameborder="0" allowfullscreen style="width:100%;height:100%;border:0;"></iframe>`;
@@ -713,11 +731,14 @@ function initModal() {
     if (downloadBtn) {
       mediaWrap.querySelector('.gallery__download').addEventListener('click', e => e.stopPropagation());
     }
+    if (isLayers(src) && window.LayerViewer) {
+      activeLayerViewer = window.LayerViewer.mount(mediaWrap.querySelector('.layer-viewer-slot'), src.slice('layers:'.length).trim(), { fill: true, lazy: false });
+    }
     if (volume !== null && isVideo(src)) { const v = mediaWrap.querySelector('video'); if (v) v.volume = volume; }
     if (isYoutube(src)) {
       const iframe = mediaWrap.querySelector('iframe');
       if (iframe) iframe.addEventListener('load', () => {
-        requestYoutubeHQ(iframe);
+        requestYoutubeHQ(iframe, quality);
         if (volume !== null) iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [Math.round(volume * 100)] }), '*');
       });
     }
@@ -763,6 +784,7 @@ function initModal() {
   }
 
   function closeModal() {
+    destroyLayerViewer();
     overlay.classList.remove('open');
     document.body.style.overflow = '';
     galleryState = null;
@@ -781,7 +803,9 @@ function initModal() {
   }, { passive: true });
   galleryMediaEl.addEventListener('touchend', e => {
     if (!galleryState) return;
-    if (isEmbed(parseMedia(galleryState.imgs[galleryState.idx]).src)) return;
+    // embeds (Marmoset) y visor de capas: el gesto es para interactuar con ellos
+    const curSrc = parseMedia(galleryState.imgs[galleryState.idx]).src;
+    if (isEmbed(curSrc) || isLayers(curSrc)) return;
     const dx = e.changedTouches[0].clientX - swipeStartX;
     if (Math.abs(dx) < 50) return;
     const title = overlay.querySelector('.modal__title').textContent;
@@ -826,7 +850,7 @@ function initModal() {
 
   overlay.addEventListener('click', e => {
     if (e.target === overlay) { closeModal(); return; }
-    if (e.target.tagName === 'IMG' && e.target.closest('.modal__media')) {
+    if (e.target.tagName === 'IMG' && e.target.closest('.modal__media') && !e.target.closest('.layer-viewer')) {
       if (galleryState) {
         openFullscreen(galleryState.imgs, galleryState.idx);
       } else {
@@ -869,6 +893,7 @@ function initHeroSlideshow() {
   const fillEl = document.getElementById('heroProgressFill');
 
   const PROJECTS = [
+    { cat: '3D / Motion',            catEn: '3D / Motion',           name: 'Robot Armado',                         nameEn: 'Armed Robot',                          idx: 0 },
     { cat: '3D / Arquitectura',      catEn: '3D / Architecture',     name: 'Exposición de Vivienda',               nameEn: 'Housing Exhibition',                   idx: 1 },
     { cat: 'Arte Digital / Fan Art', catEn: 'Digital Art / Fan Art', name: 'Nuka-Cola: Holiday Spirit Never Ends', nameEn: 'Nuka-Cola: Holiday Spirit Never Ends', idx: 2 },
     { cat: '3D / Motion',            catEn: '3D / Motion',           name: 'Anuncio Educativo ESCALA',             nameEn: 'ESCALA Educational Ad',                idx: 3 },
