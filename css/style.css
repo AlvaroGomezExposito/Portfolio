@@ -314,6 +314,31 @@ ul { list-style: none; }
 }
 .nav__mobile a:hover, .nav__mobile a.active { color: var(--text); }
 
+/* Despliegue en cascada al abrir el menú: cada sección entra (fundido + bajada
+   corta) una detrás de otra, de arriba abajo. Al pasar de display:none a flex
+   la animación se reinicia en cada apertura. Ritmo en las dos variables. */
+.nav__mobile {
+  --menu-item-dur: 260ms;     /* duración de la entrada de cada sección */
+  --menu-item-stagger: 55ms;  /* retraso entre una sección y la siguiente */
+}
+.nav__mobile.open a {
+  animation: navMobileIn var(--menu-item-dur) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * var(--menu-item-stagger));
+}
+.nav__mobile a:nth-child(1) { --i: 0; }
+.nav__mobile a:nth-child(2) { --i: 1; }
+.nav__mobile a:nth-child(3) { --i: 2; }
+.nav__mobile a:nth-child(4) { --i: 3; }
+.nav__mobile a:nth-child(5) { --i: 4; }
+.nav__mobile a:nth-child(6) { --i: 5; }
+@keyframes navMobileIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav__mobile.open a { animation: none; }
+}
+
 /* ============================================================
    PAGE WRAPPER
    ============================================================ */
@@ -1358,6 +1383,34 @@ ul { list-style: none; }
 .modal__close:hover { border-color: var(--accent); color: var(--accent); }
 .modal-overlay { position: fixed; }
 
+/* Modal en móvil: subtítulo + título arriba, debajo los archivos, debajo el
+   selector de idioma (abajo a la derecha) y luego descripción, tags y logos.
+   Solo CSS: .modal__body y su cabecera pasan a display:contents para que sus
+   hijos sean elementos flex de .modal y se puedan reordenar con `order`. */
+@media (max-width: 768px) {
+  .modal { display: flex; flex-direction: column; --modal-pad-x: 2rem; }
+  .modal > *, .modal__body > *, .modal__body-header > * { flex-shrink: 0; }
+  .modal__body,
+  .modal__body-header { display: contents; }
+
+  .modal__cat   { order: 1; padding: 2rem calc(var(--modal-pad-x) + 2.75rem) 0 var(--modal-pad-x); }
+  .modal__title { order: 2; padding: 0 calc(var(--modal-pad-x) + 2.75rem) 1.5rem var(--modal-pad-x); margin-bottom: 0; }
+  .modal__media { order: 3; }
+  .modal__body-header > .lang-switch { order: 4; align-self: flex-end; margin: 1rem var(--modal-pad-x) 0.5rem; }
+  .modal__desc  { order: 5; padding: 0 var(--modal-pad-x); }
+  .modal__tags  { order: 6; padding: 0 var(--modal-pad-x); }
+  .modal__logos { order: 7; margin-left: var(--modal-pad-x); margin-right: var(--modal-pad-x); margin-bottom: 2rem; }
+  .modal__tags:has(+ .modal__logos:empty) { padding-bottom: 2rem; }
+  .modal__logos:empty { display: none; }
+
+  .modal__close { top: 1.6rem; right: 1.25rem; }
+
+  /* Pestañas de vídeo (YouTube): flechas más arriba para no solaparse con los
+     controles centrales del reproductor (play/pausa, saltar) */
+  .modal__media:has(> iframe[src*="youtube.com"]) .gallery__prev,
+  .modal__media:has(> iframe[src*="youtube.com"]) .gallery__next { top: 35%; }
+}
+
 /* ============================================================
    SKILLS PAGE
    ============================================================ */
@@ -1443,10 +1496,6 @@ ul { list-style: none; }
   .skill-card__cat { font-size: 0.62rem; letter-spacing: 0.06em; margin-bottom: 0.6rem; }
   .skill-bar { margin-bottom: 0.3rem; }
   .skill-level { font-size: 0.62rem; }
-  /* Estáticas en móvil: ya muestran su valor, sin depender de scroll/hover
-     (algunas se quedaban vacías porque el IntersectionObserver que activa
-     .animated no siempre llegaba a disparar) */
-  .skill-bar__fill { transform: scaleX(1); transition: none; }
 }
 
 /* === Skills category blocks === */
@@ -1831,10 +1880,26 @@ ul { list-style: none; }
   animation-delay: calc(var(--i, 0) * 0.15s);
 }
 
+/* Habilidades: misma cascada al ir bajando (ver initSkillBars en js/main.js).
+   Solo oculta si el JS añade .skills-reveal a <html>. La barra de cada tarjeta
+   avanza poco después de que la tarjeta empiece a aparecer (--i compartido). */
+.skills-reveal .skill-card {
+  opacity: 0;
+  transform: translateY(24px) scale(0.92);
+}
+.skills-reveal .skill-card.in-view {
+  animation: projectCardIn 0.6s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 0.12s);
+}
+.skills-reveal .skill-card.in-view .skill-bar__fill.animated {
+  transition-delay: calc(var(--i, 0) * 0.12s + 0.3s);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; animation: none !important; }
   .recent__grid.js-reveal .recent__item { opacity: 1; transform: none; }
   .project-list.js-reveal .project-item { opacity: 1; transform: none; }
+  .skills-reveal .skill-card { opacity: 1; transform: none; }
 }
 
 /* ============================================================
@@ -1857,7 +1922,14 @@ ul { list-style: none; }
    oculto, y Filosofía de trabajo a todo el ancho debajo de todo. */
 @media (max-width: 900px) {
   .about-grid {
-    grid-template-columns: 0.62fr 1fr;
+    /* minmax(0, …): el ancho de las columnas no depende del texto, así la foto y
+       la caja de experiencia no cambian de tamaño al cambiar de idioma (con
+       "0.62fr 1fr" la columna izquierda crecía hasta la palabra más larga, que
+       es distinta en ES y EN). 0.9fr reproduce el aspecto que tenía en español. */
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    /* El sobrante de altura (la bio ocupa 3 filas y es más larga en ES) va a la fila
+       de la experiencia, no se reparte: foto, pie y caja quedan siempre en su sitio */
+    grid-template-rows: auto auto 1fr auto;
     grid-template-areas:
       "photo    bio"
       "caption  bio"
@@ -1879,6 +1951,8 @@ ul { list-style: none; }
     border: 1px solid var(--bg-line);
     border-radius: var(--radius);
     padding: 0.9rem;
+    align-self: start;           /* la caja ajusta su alto a su contenido */
+    overflow-wrap: break-word;   /* pantallas muy estrechas: parte palabras antes que desbordar */
   }
   .about__philosophy { grid-area: philosophy; margin-top: 0.5rem; }
   .about__divider { display: none; }

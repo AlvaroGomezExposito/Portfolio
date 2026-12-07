@@ -271,7 +271,7 @@ function refreshModalText() {
   if (!overlay) return;
   const d = currentModalItem.dataset;
   const en = currentLang === 'en';
-  overlay.querySelector('.modal__cat').textContent   = (en && d.catEn)   ? d.catEn   : (d.cat   || '');
+  overlay.querySelector('.modal__cat').textContent   = (en && d.catEn)   ? d.catEn   : (d.catEs || d.cat || '');
   overlay.querySelector('.modal__title').textContent = (en && d.titleEn) ? d.titleEn : (d.title || '');
   overlay.querySelector('.modal__desc').innerHTML    = (en && d.descEn)  ? d.descEn  : (d.desc  || '');
   const dlText = overlay.querySelector('.gallery__download-text');
@@ -321,13 +321,49 @@ function applyLang() {
 // Aquí: estado (cápsula, aria-current, tabindex), clic/teclado y la etiqueta
 // que sigue al cursor. Colores en :root de css/style.css (--lang-*).
 
+// Fundido corto al cambiar de idioma: los textos traducibles se desvanecen,
+// se cambian y vuelven a aparecer. Solo texto (no imágenes ni vídeos). Se usa
+// Web Animations (element.animate) para no pisar los transition/animation
+// propios de cada elemento; sin keyframe inicial/final explícito parte de la
+// opacidad actual y vuelve a ella (p. ej. la descripción oculta de las
+// tarjetas de projects sigue oculta).
+const LANG_FADE_OUT_MS = 120;
+const LANG_FADE_IN_MS  = 180;
+const LANG_FADE_TARGETS = [
+  '[data-i18n]',
+  '.project-item__title', '.project-item__cat', '.project-item__desc',
+  '.modal__cat', '.modal__title', '.modal__desc', '.gallery__download-text',
+  '#heroSlideCat', '#heroSlideName',
+].join(',');
+let langFadeTimer = null;
+let langFadeOut = [];
+
 function setLang(lang) {
   if (lang !== 'es' && lang !== 'en') return;
   if (lang === currentLang) return;
   currentLang = lang;
   localStorage.setItem('lang', currentLang);
-  applyLang();
-  refreshModalText();
+  updateLangSwitches();   // la cápsula de la píldora se mueve ya, sin esperar al fundido
+
+  const swap = () => { applyLang(); refreshModalText(); };
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || typeof Element.prototype.animate !== 'function') { swap(); return; }
+
+  // Cambio rápido de idioma durante el fundido: se reaprovecha el fundido en curso
+  clearTimeout(langFadeTimer);
+  if (!langFadeOut.length) {
+    langFadeOut = Array.from(document.querySelectorAll(LANG_FADE_TARGETS)).map(el =>
+      el.animate([{ opacity: 0 }], { duration: LANG_FADE_OUT_MS, easing: 'ease-out', fill: 'forwards' })
+    );
+  }
+  langFadeTimer = setTimeout(() => {
+    swap();
+    langFadeOut.forEach(a => a.cancel());
+    langFadeOut = [];
+    document.querySelectorAll(LANG_FADE_TARGETS).forEach(el =>
+      el.animate([{ opacity: 0 }, {}], { duration: LANG_FADE_IN_MS, easing: 'ease-in' })
+    );
+  }, LANG_FADE_OUT_MS);
 }
 
 // Sincroniza todos los selectores de la página con currentLang. La bandera
@@ -465,19 +501,42 @@ function setActiveNav() {
   });
 }
 
-// ── Skill bars animate on view ───────────────────────────────
+// ── Habilidades: cascada de tarjetas + avance de barras ──────
+// Cada .skill-card aparece (fundido + subida + escalado) al entrar en pantalla
+// con el scroll; las que entran juntas se escalonan entre sí (de izquierda a
+// derecha y de arriba abajo). Al aparecer la tarjeta, su barra avanza de 0 a
+// su valor. Mismo comportamiento en móvil y escritorio.
+// Se observa la tarjeta, no la barra: la barra mide 2px de alto y empieza con
+// scaleX(0) (área visible nula), así que el observer no siempre la detectaba
+// — era el motivo de que en móvil algunas barras se quedaran vacías.
 function initSkillBars() {
-  const bars = document.querySelectorAll('.skill-bar__fill');
-  if (!bars.length) return;
+  const cards = Array.from(document.querySelectorAll('.skill-card'));
+  if (!cards.length) return;
+
+  // Sin IntersectionObserver: tarjetas con su .fade-up original y barras llenas.
+  if (!('IntersectionObserver' in window)) {
+    document.querySelectorAll('.skill-bar__fill').forEach(b => b.classList.add('animated'));
+    return;
+  }
+
+  // El .fade-up del HTML se sustituye por la cascada (si no, su animación pisaría a esta).
+  cards.forEach(card => card.classList.remove('fade-up', 'delay-1', 'delay-2', 'delay-3', 'delay-4'));
+  document.documentElement.classList.add('skills-reveal');
+
   const obs = new IntersectionObserver(entries => {
-    entries.forEach(e => {
-      if (e.isIntersecting) {
-        e.target.classList.add('animated');
-        obs.unobserve(e.target);
-      }
+    const entering = entries
+      .filter(e => e.isIntersecting)
+      .map(e => e.target)
+      .sort((a, b) => cards.indexOf(a) - cards.indexOf(b));
+    entering.forEach((card, i) => {
+      card.style.setProperty('--i', i);
+      card.classList.add('in-view');
+      const fill = card.querySelector('.skill-bar__fill');
+      if (fill) fill.classList.add('animated');
+      obs.unobserve(card);
     });
-  }, { threshold: 0.3 });
-  bars.forEach(b => obs.observe(b));
+  }, { threshold: 0.15 });
+  cards.forEach(card => obs.observe(card));
 }
 
 // ── Trabajos recientes: cascada de entrada ───────────────────
@@ -758,7 +817,7 @@ function initModal() {
     currentModalItem = item;
     const data = item.dataset;
     const en = currentLang === 'en';
-    overlay.querySelector('.modal__cat').textContent   = (en && data.catEn)   ? data.catEn   : (data.cat   || '');
+    overlay.querySelector('.modal__cat').textContent   = (en && data.catEn)   ? data.catEn   : (data.catEs || data.cat || '');
     overlay.querySelector('.modal__title').textContent = (en && data.titleEn) ? data.titleEn : (data.title || '');
     overlay.querySelector('.modal__desc').innerHTML    = (en && data.descEn)  ? data.descEn  : (data.desc  || '');
     const mediaWrap = overlay.querySelector('.modal__media');

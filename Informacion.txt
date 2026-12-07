@@ -522,6 +522,19 @@ Completado:
       ver sesión 16
   ✓ Selector de idioma rediseñado: píldora con las dos banderas + cápsula deslizante,
       etiqueta que sigue al cursor y colores en variables --lang-* — ver sesión 16
+  ✓ Modal de proyecto en móvil reordenado: subtítulo + título arriba, archivos, selector de
+      idioma abajo a la derecha y luego descripción/tags/logos; ✕ arriba a la derecha —
+      ver sesión 16
+  ✓ Subtítulo del modal de proyecto con la categoría completa en ES/EN (antes solo "3D")
+      — ver sesión 16
+  ✓ Flechas de la galería al 35 % de altura en vídeos de YouTube, solo en móvil, para no
+      solaparse con los controles del reproductor — ver sesión 16
+  ✓ Menú móvil desplegado en cascada (secciones de arriba abajo, ≈0,5s) — ver sesión 16
+  ✓ "Sobre mí" en móvil: foto, pie y caja de experiencia ya no cambian de tamaño ni
+      posición al cambiar de idioma — ver sesión 16
+  ✓ Fundido corto de los textos al cambiar de idioma, en toda la web — ver sesión 16
+  ✓ Habilidades: tarjetas en cascada al hacer scroll y barras que avanzan, también en móvil
+      (antes estáticas) — ver sesión 16
 
 Pendiente (Robot Armado):
   ▸ Enlace de YouTube del vídeo de la pestaña 3 (TODO-video3)
@@ -859,6 +872,83 @@ Novedades sesión 16 (diciembre 2026):
       texto #e8e0d0 y borde #2a2a2a. Nueva variable --lang-pill-border-hover. Sombra de las
       banderas cambiada a un filo claro sutil (antes oscuro, pensado para fondo claro) y
       bandera no activa al 55 % de opacidad
+  ✓ Nuevo orden del modal de proyecto en móvil (≤768px), a petición del usuario: arriba el
+      subtítulo (categoría, en color de acento) y debajo el título; después los archivos
+      (galería/vídeo/visor de capas); debajo, el selector de idioma alineado a la derecha; y
+      luego, como antes, descripción, tags y logos. El botón de cerrar (✕) pasa a la esquina
+      superior derecha, a la altura del título (top 1.6rem, right 1.25rem); el título deja
+      hueco a la derecha para no solaparse con él
+      — Solo CSS (css/style.css, bloque @media (max-width: 768px) tras .modal__close): .modal
+        pasa a flex en columna; .modal__body y .modal__body-header a display:contents para
+        que sus hijos sean elementos flex de .modal y se reordenen con `order` (cat 1,
+        título 2, media 3, .lang-switch 4, desc 5, tags 6, logos 7). El padding horizontal
+        del cuerpo se reparte a cada hijo con la variable --modal-pad-x (2rem, igual que
+        antes). El HTML y el JS no cambian; escritorio queda igual
+      — Probado en Chrome headless a 390px de ancho (Robot Armado y ESCALA)
+  ✓ Corregido el subtítulo (categoría) del modal de proyecto: mostraba solo "3D"/"ART"
+      porque leía data-cat (la clave del filtro: 3d, art...) en vez del texto completo.
+      Ahora usa data-cat-es ("3D / Motion", "Arte Digital / Fan Art"...) y data-cat-en en
+      inglés, igual que las tarjetas. Afecta a móvil y escritorio
+      — js/main.js: openModal() y refreshModalText() → data.catEs || data.cat como respaldo
+  ✓ Flechas ‹ › de la galería del modal subidas al 35 % de altura (antes 50 %) en las
+      pestañas de vídeo de YouTube, solo en móvil (≤768px), a petición del usuario: en
+      el centro se solapaban con los controles del reproductor (play/pausa, saltar). Las
+      imágenes, el visor de capas, la pantalla completa y escritorio siguen al 50 %.
+      Elegido entre 35/30/25 % con una vista previa local (al 30 % ya pisaban la barra del
+      título de YouTube en móvil)
+      — Solo CSS (css/style.css, dentro del @media (max-width: 768px) del modal):
+        .modal__media:has(> iframe[src*="youtube.com"]) .gallery__prev/.gallery__next
+        { top: 35% } — detecta la pestaña de vídeo por el iframe de YouTube, sin JS
+  ✓ Menú móvil (botón de las 3 rayas) con despliegue en cascada, a petición del usuario: al
+      abrirlo, las secciones (Inicio, Proyectos, Habilidades, Sobre mí, Contacto) aparecen
+      una detrás de otra de arriba abajo, con fundido + bajada corta de 10px. Ritmo rápido:
+      260ms por sección y 55ms entre una y la siguiente (≈0,5s en total). Se repite en cada
+      apertura; el cierre sigue siendo instantáneo. Sin animación con prefers-reduced-motion
+      — Solo CSS (css/style.css, tras .nav__mobile a:hover): @keyframes navMobileIn,
+        .nav__mobile.open a con animation-delay = --i × --menu-item-stagger; --i por
+        nth-child (1–6). Ajustable con --menu-item-dur y --menu-item-stagger en .nav__mobile.
+        La animación se reinicia sola porque .nav__mobile pasa de display:none a flex. JS y
+        HTML sin cambios
+  ✓ "Sobre mí" en móvil (≤900px) estable al cambiar de idioma, a petición del usuario: antes
+      la foto, el pie de foto y la caja de Experiencia cambiaban de tamaño y posición (la
+      columna izquierda medía 152px en ES y 143px en EN, la foto 177px vs 167px de alto)
+      — Causa: grid-template-columns "0.62fr 1fr" → una columna fr no baja de su
+        min-content, así que la izquierda crecía hasta la palabra más larga de cada idioma;
+        además el sobrante de altura de la bio (que ocupa 3 filas) se repartía entre ellas
+        y movía el pie de foto
+      — css/style.css (bloque "Sobre mí" en móvil): grid-template-columns
+        minmax(0, 0.9fr) minmax(0, 1fr) (0.9fr reproduce el ancho que ya tenía en español);
+        grid-template-rows auto auto 1fr auto (el sobrante va a la fila de la experiencia);
+        .about__timeline-block con align-self:start y overflow-wrap:break-word
+      — Verificado a 390px y 360px: columnas, foto, pie y caja idénticos en ES y EN; solo
+        cambia lo que ocupa cada texto
+  ✓ Fundido corto al cambiar de idioma en toda la web (móvil y escritorio), a petición del
+      usuario: los textos se desvanecen (120ms), se traducen y reaparecen (180ms). Solo
+      texto: imágenes, vídeos y la píldora no se funden (la cápsula se mueve al instante).
+      Sin fundido con prefers-reduced-motion
+      — js/main.js, setLang(): llama a updateLangSwitches() al momento y aplaza applyLang()
+        + refreshModalText() al final del fundido de salida. Fundido con Web Animations
+        (element.animate) sobre LANG_FADE_TARGETS ([data-i18n], títulos/categorías/desc. de
+        las tarjetas de projects, textos del modal, "Descargar", pie del slideshow) → no
+        pisa los transition/animation propios de cada elemento y respeta su opacidad (la
+        descripción oculta de las tarjetas sigue oculta). Duraciones en LANG_FADE_OUT_MS /
+        LANG_FADE_IN_MS. Pulsaciones rápidas seguidas reaprovechan el fundido en curso
+  ✓ Habilidades (skills.html): efecto cascada al ir bajando + avance de las barras, en
+      móvil y escritorio, a petición del usuario. Cada tarjeta aparece (fundido + subida +
+      escalado, mismo efecto que Proyectos) al entrar en pantalla; las que entran juntas se
+      escalonan 0,12s entre sí (izquierda→derecha, arriba→abajo) y su barra avanza de 0 a
+      su valor 0,3s después de que empiece a aparecer la tarjeta. Sustituye al .fade-up de
+      carga (todas a la vez) que tenían las tarjetas
+      — js/main.js: initSkillBars() reescrita: observa cada .skill-card (no la barra),
+        threshold 0.15; al entrar añade in-view + --i a la tarjeta y .animated a su barra.
+        Observar la barra fallaba (2px de alto y scaleX(0) = área visible nula): era la
+        causa de que en móvil algunas barras se quedaran vacías, por lo que se habían dejado
+        estáticas
+      — css/style.css: quitada la regla móvil que dejaba las barras estáticas
+        (.skill-bar__fill { transform: scaleX(1); transition: none }); nuevo bloque
+        .skills-reveal (clase en <html> que pone el JS) junto a las otras cascadas, reutiliza
+        @keyframes projectCardIn; barra con transition-delay = --i × 0.12s + 0.3s. Visible
+        sin animación con prefers-reduced-motion o si falla el JS
 
 Novedades sesión 15 (septiembre 2026):
   ✓ Preocupación del usuario: en contact.html se podía escribir cualquier texto en el campo
