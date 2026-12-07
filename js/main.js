@@ -128,6 +128,8 @@ const TRANSLATIONS = {
     'privacy.changes.body':  '<p>Esta política puede actualizarse si cambian las herramientas o el tratamiento de datos del sitio. La fecha de la última actualización aparece al principio de esta página.</p>',
 
     'footer.privacy': 'Privacidad',
+    'lang.group': 'Idioma',
+    'lang.switch': 'Cambiar a Inglés',
     'footer.copy': '© 2025 Álvaro Gómez Expósito. Todos los derechos reservados.',
   },
   en: {
@@ -254,6 +256,8 @@ const TRANSLATIONS = {
     'privacy.changes.body':  '<p>This policy may be updated if the tools or data processing on this site change. The date of the last update appears at the top of this page.</p>',
 
     'footer.privacy': 'Privacy',
+    'lang.group': 'Language',
+    'lang.switch': 'Switch to Spanish',
     'footer.copy': '© 2025 Álvaro Gómez Expósito. All rights reserved.',
   }
 };
@@ -270,8 +274,6 @@ function refreshModalText() {
   overlay.querySelector('.modal__cat').textContent   = (en && d.catEn)   ? d.catEn   : (d.cat   || '');
   overlay.querySelector('.modal__title').textContent = (en && d.titleEn) ? d.titleEn : (d.title || '');
   overlay.querySelector('.modal__desc').innerHTML    = (en && d.descEn)  ? d.descEn  : (d.desc  || '');
-  const modalLangBtn = document.getElementById('modalLangToggle');
-  if (modalLangBtn) modalLangBtn.textContent = en ? 'ES' : 'EN';
   const dlText = overlay.querySelector('.gallery__download-text');
   if (dlText) {
     dlText.textContent = t('gallery.download');
@@ -307,19 +309,134 @@ function applyLang() {
     if (descEl && d.listDescEn)
       descEl.textContent = en ? d.listDescEn : descEl.textContent;
   });
-  const btn = document.getElementById('langToggle');
-  if (btn) btn.textContent = currentLang === 'es' ? 'EN' : 'ES';
+  updateLangSwitches();
   document.documentElement.lang = currentLang;
 
   // Refresh hero slideshow caption if active
   if (typeof window._heroSlideshowUpdateLang === 'function') window._heroSlideshowUpdateLang();
 }
 
-function toggleLang() {
-  currentLang = currentLang === 'es' ? 'en' : 'es';
+// ── Selector de idioma (píldora con banderas) ────────────────
+// El HTML lo genera langSwitchHTML() en js/layout.js (nav + modal de projects).
+// Aquí: estado (cápsula, aria-current, tabindex), clic/teclado y la etiqueta
+// que sigue al cursor. Colores en :root de css/style.css (--lang-*).
+
+function setLang(lang) {
+  if (lang !== 'es' && lang !== 'en') return;
+  if (lang === currentLang) return;
+  currentLang = lang;
   localStorage.setItem('lang', currentLang);
   applyLang();
   refreshModalText();
+}
+
+// Sincroniza todos los selectores de la página con currentLang. La bandera
+// activa queda fuera del orden de Tab (tabindex -1) y no reacciona al clic.
+function updateLangSwitches() {
+  document.querySelectorAll('.lang-switch').forEach(sw => {
+    sw.dataset.lang = currentLang;
+    sw.setAttribute('aria-label', t('lang.group'));
+    sw.querySelectorAll('.lang-switch__btn').forEach(btn => {
+      const active = btn.dataset.langOption === currentLang;
+      if (active) {
+        btn.setAttribute('aria-current', 'true');
+        btn.setAttribute('tabindex', '-1');
+      } else {
+        btn.removeAttribute('aria-current');
+        btn.removeAttribute('tabindex');
+      }
+    });
+  });
+}
+
+function initLangSwitch() {
+  const switches = document.querySelectorAll('.lang-switch');
+  if (!switches.length) return;
+
+  // Transición de la cápsula activada tras el primer pintado: al cargar la
+  // página la cápsula aparece ya en su sitio, sin deslizarse.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    switches.forEach(sw => sw.classList.add('is-ready'));
+  }));
+
+  // Etiqueta única, compartida por todos los selectores.
+  const tip = document.createElement('div');
+  tip.className = 'lang-tooltip';
+  tip.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(tip);
+
+  const MARGIN = 8;    // distancia mínima a los bordes de la ventana
+  const OFFSET = 14;   // separación respecto al cursor
+  let tipMode = null;  // 'mouse' | 'focus' | null
+
+  // Coloca la etiqueta en (left, top) sin dejar que se salga de la ventana.
+  function placeTip(left, top) {
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    left = Math.max(MARGIN, Math.min(left, window.innerWidth - w - MARGIN));
+    top  = Math.max(MARGIN, Math.min(top, window.innerHeight - h - MARGIN));
+    tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+  }
+  // Junto al cursor (abajo a la derecha); cerca de un borde pasa al otro lado.
+  function placeTipAtCursor(x, y) {
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let left = x + OFFSET, top = y + OFFSET;
+    if (left + w > window.innerWidth - MARGIN) left = x - OFFSET - w;
+    if (top + h > window.innerHeight - MARGIN) top  = y - OFFSET - h;
+    placeTip(left, top);
+  }
+  function showTip(text, mode) {
+    tip.textContent = text;
+    tipMode = mode;
+    tip.classList.add('is-visible');
+  }
+  function hideTip() {
+    tipMode = null;
+    tip.classList.remove('is-visible');
+  }
+  const isActive = btn => btn.getAttribute('aria-current') === 'true';
+
+  switches.forEach(sw => {
+    sw.querySelectorAll('.lang-switch__btn').forEach(btn => {
+      btn.addEventListener('click', e => {
+        if (isActive(btn)) return;
+        // Activado con teclado (detail 0): el foco pasa a la otra bandera, que
+        // es la única alcanzable con Tab tras el cambio.
+        const viaKeyboard = e.detail === 0;
+        hideTip();
+        setLang(btn.dataset.langOption);
+        if (viaKeyboard) {
+          const other = sw.querySelector('.lang-switch__btn:not([aria-current="true"])');
+          if (other) other.focus();
+        }
+      });
+
+      // Ratón: etiqueta que sigue al cursor, solo sobre la bandera no activa.
+      // En táctil (pointerType touch/pen) no se muestra.
+      btn.addEventListener('pointerenter', e => {
+        if (e.pointerType !== 'mouse' || isActive(btn)) return;
+        showTip(t('lang.switch'), 'mouse');
+        placeTipAtCursor(e.clientX, e.clientY);
+      });
+      btn.addEventListener('pointermove', e => {
+        if (e.pointerType !== 'mouse') return;
+        if (isActive(btn)) { if (tipMode === 'mouse') hideTip(); return; }
+        if (tipMode !== 'mouse') showTip(t('lang.switch'), 'mouse');
+        placeTipAtCursor(e.clientX, e.clientY);
+      });
+      btn.addEventListener('pointerleave', () => { if (tipMode === 'mouse') hideTip(); });
+
+      // Teclado: etiqueta fija bajo la bandera, solo con el nombre del idioma.
+      btn.addEventListener('focus', () => {
+        if (isActive(btn) || !btn.matches(':focus-visible')) return;
+        showTip(btn.getAttribute('aria-label'), 'focus');
+        const r = btn.getBoundingClientRect();
+        placeTip(r.left + r.width / 2 - tip.offsetWidth / 2, r.bottom + 8);
+      });
+      btn.addEventListener('blur', () => { if (tipMode === 'focus') hideTip(); });
+    });
+  });
+
+  window.addEventListener('scroll', () => { if (tipMode) hideTip(); }, { passive: true });
 }
 
 // ── Mobile nav ───────────────────────────────────────────────
@@ -361,6 +478,69 @@ function initSkillBars() {
     });
   }, { threshold: 0.3 });
   bars.forEach(b => obs.observe(b));
+}
+
+// ── Trabajos recientes: cascada de entrada ───────────────────
+function initRecentReveal() {
+  const grid = document.querySelector('.recent__grid');
+  if (!grid) return;
+  const items = grid.querySelectorAll('.recent__item');
+  if (!items.length) return;
+
+  // Si no hay soporte de IntersectionObserver, no se añade la clase que
+  // oculta las tarjetas: se quedan visibles tal cual, sin animación.
+  if (!('IntersectionObserver' in window)) return;
+
+  items.forEach((item, i) => item.style.setProperty('--i', i));
+  grid.classList.add('js-reveal');
+
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        items.forEach(item => item.classList.add('in-view'));
+        obs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.15 });
+  obs.observe(grid);
+}
+
+// ── Proyectos: cascada de entrada ────────────────────────────
+// Mismo efecto que initRecentReveal, pero cada tarjeta se observa por separado
+// (la lista es larga): las que entran juntas en pantalla se escalonan entre sí,
+// y las de más abajo aparecen al llegar a ellas con el scroll.
+function initProjectsReveal() {
+  const list = document.querySelector('.project-list');
+  if (!list) return;
+  const items = Array.from(list.querySelectorAll('.project-item'));
+  if (!items.length) return;
+
+  // Sin IntersectionObserver no se toca nada: se mantiene el .fade-up original.
+  if (!('IntersectionObserver' in window)) return;
+
+  // El .fade-up del HTML se sustituye por la cascada (si no, su animación
+  // pisaría a esta).
+  items.forEach(item => item.classList.remove('fade-up', 'delay-1', 'delay-2', 'delay-3', 'delay-4'));
+  list.classList.add('js-reveal');
+
+  const obs = new IntersectionObserver(entries => {
+    const entering = entries
+      .filter(e => e.isIntersecting)
+      .map(e => e.target)
+      .sort((a, b) => items.indexOf(a) - items.indexOf(b));
+    entering.forEach((item, i) => {
+      item.style.setProperty('--i', i);
+      item.classList.add('in-view');
+      obs.unobserve(item);
+    });
+  }, { threshold: 0.15 });
+  items.forEach(item => obs.observe(item));
+
+  // Terminada la cascada, el retardo vuelve a 0: si un filtro oculta y vuelve
+  // a mostrar la tarjeta, reaparece al momento (como antes con .fade-up).
+  items.forEach(item => item.addEventListener('animationend', e => {
+    if (e.target === item && e.animationName === 'projectCardIn') item.style.setProperty('--i', 0);
+  }));
 }
 
 // ── Project filter ───────────────────────────────────────────
@@ -560,8 +740,6 @@ function initModal() {
     overlay.querySelector('.modal__cat').textContent   = (en && data.catEn)   ? data.catEn   : (data.cat   || '');
     overlay.querySelector('.modal__title').textContent = (en && data.titleEn) ? data.titleEn : (data.title || '');
     overlay.querySelector('.modal__desc').innerHTML    = (en && data.descEn)  ? data.descEn  : (data.desc  || '');
-    const modalLangBtn = document.getElementById('modalLangToggle');
-    if (modalLangBtn) modalLangBtn.textContent = en ? 'ES' : 'EN';
     const mediaWrap = overlay.querySelector('.modal__media');
     galleryState = null;
 
@@ -645,8 +823,6 @@ function initModal() {
   }
 
   if (closeBtn) closeBtn.addEventListener('click', closeModal);
-  const modalLangBtn = document.getElementById('modalLangToggle');
-  if (modalLangBtn) modalLangBtn.addEventListener('click', toggleLang);
 
   overlay.addEventListener('click', e => {
     if (e.target === overlay) { closeModal(); return; }
@@ -857,12 +1033,13 @@ function initNavScroll() {
 
 // ── Init ─────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
-  const langBtn = document.getElementById('langToggle');
-  if (langBtn) langBtn.addEventListener('click', toggleLang);
   applyLang();
+  initLangSwitch();
   setActiveNav();
   initMobileNav();
   initSkillBars();
+  initRecentReveal();
+  initProjectsReveal();
   initFilter();
   initModal();
   initContactForm();

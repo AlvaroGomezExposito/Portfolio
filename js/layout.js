@@ -4,6 +4,25 @@
    ============================================================ */
 
 (function () {
+  // ── Selector de idioma (componente único) ──────────────────
+  // Píldora con las dos banderas y una cápsula que resalta la del idioma activo.
+  // Se usa en el nav (todas las páginas) y en el modal de projects.html
+  // (hueco <div data-lang-switch-slot>). El comportamiento está en
+  // initLangSwitch() / updateLangSwitches() de js/main.js.
+  // Se pinta ya con el idioma guardado para que la cápsula arranque en su sitio.
+  const savedLang = localStorage.getItem('lang') === 'en' ? 'en' : 'es';
+  const LANG_OPTIONS = [
+    { lang: 'en', label: 'English', flag: 'assets/img/logos/Flags/Gb.svg' },
+    { lang: 'es', label: 'Español', flag: 'assets/img/logos/Flags/es.svg' },
+  ];
+  function langSwitchHTML(extraClass) {
+    const btns = LANG_OPTIONS.map(o => {
+      const active = o.lang === savedLang;
+      return `<button type="button" class="lang-switch__btn" data-lang-option="${o.lang}" aria-label="${o.label}"${active ? ' aria-current="true" tabindex="-1"' : ''}><img class="lang-switch__flag" src="${o.flag}" alt=""></button>`;
+    }).join('');
+    return `<div class="lang-switch${extraClass ? ' ' + extraClass : ''}" role="group" aria-label="${savedLang === 'en' ? 'Language' : 'Idioma'}" data-lang="${savedLang}"><span class="lang-switch__capsule" aria-hidden="true"></span>${btns}</div>`;
+  }
+
   const NAV_HTML = `
     <nav class="nav">
       <div class="nav__inner">
@@ -18,7 +37,7 @@
         </div>
 
         <div class="nav__controls">
-          <button id="langToggle" class="nav__lang">EN</button>
+          ${langSwitchHTML()}
           <button id="navBurger" class="nav__burger" aria-label="Abrir menú" aria-expanded="false">
             <span></span>
             <span></span>
@@ -67,4 +86,10 @@
 
   if (navEl)    navEl.innerHTML    = NAV_HTML;
   if (footerEl) footerEl.innerHTML = FOOTER_HTML;
+
+  // Huecos para el selector fuera del nav (p. ej. modal de projects.html).
+  // data-lang-switch-slot="clase-extra" añade una variante de tamaño.
+  document.querySelectorAll('[data-lang-switch-slot]').forEach(slot => {
+    slot.outerHTML = langSwitchHTML(slot.dataset.langSwitchSlot);
+  });
 })();

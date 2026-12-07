@@ -1,6 +1,6 @@
 PORTFOLIO WEB — Documento de referencia
 
-Álvaro Gómez Expósito · Actualizado: septiembre 2026 (sesión 15)
+Álvaro Gómez Expósito · Actualizado: diciembre 2026 (sesión 16)
 
 
 REGLAS DE TRABAJO (leer siempre antes de tocar este proyecto)
@@ -23,7 +23,7 @@ Disciplinas: Generalista 3D · Modelado orgánico · VFX · Producción audiovis
 Ubicación archivos: Escritorio → ProyectosPropios → PGWeb
 Editor: Visual Studio Code + extensión Live Server
 Agente IA: Claude Code (extensión VS Code, v2.1.177)
-Idiomas: Bilingüe ES / EN (toggle en nav + botón dentro del modal de proyecto)
+Idiomas: Bilingüe ES / EN (selector de banderas en nav + dentro del modal de proyecto)
 Tecnología: HTML + CSS + JS puro (sin frameworks)
 
 
@@ -65,6 +65,12 @@ Otros tokens de color:
 
 Navegación entre páginas con nav fijo y menú hamburguesa en móvil
 Toggle de idioma ES / EN con persistencia en localStorage — todas las secciones traducidas
+  - Selector de idioma: píldora clara con las dos banderas (Gb.svg izquierda, es.svg
+    derecha, de assets/img/logos/Flags/) y una cápsula de color que se desliza tras la
+    del idioma activo. Aparece en el nav (todas las páginas) y en el modal de proyecto
+    (versión .lang-switch--compact). HTML: langSwitchHTML() en js/layout.js · lógica:
+    setLang() / updateLangSwitches() / initLangSwitch() en js/main.js · colores:
+    variables --lang-* en :root de css/style.css. Ver sesión 16
 Filtros de proyectos por categoría (3D, Arte digital, Games)
 Modal lightbox para ver proyectos en detalle (soporta imagen, galería, vídeo, iframe YouTube e iframe embed)
   - Galería con flechas ‹ › y contador X / N dentro del modal
@@ -97,13 +103,12 @@ Responsive: adaptado a móvil y tablet (hero visual oculto en <900px)
 Escalado para pantallas grandes / ultra-wide (≥2200px y ≥3200px): sube font-size base del html
   y la variable --max-w para que el contenido crezca con la pantalla en vez de quedar como una
   isla pequeña centrada. 1920x1080 e inferiores no se ven afectados. Ver sección 16.
-Carrusel horizontal de proyectos en móvil/tablet (≤768px): deslizamiento lateral con CSS scroll-snap
-  - Scroll-snap nativo del navegador (sin librerías externas)
-  - Puntos indicadores (dots) bajo la lista, sincronizados con el scroll
-  - Los dots se reconstruyen al filtrar por categoría y el scroll vuelve al inicio
-  - Clic en dot → scroll animado al proyecto correspondiente
-  - Función: initProjectSwipe() en js/main.js · Elemento: <div id="swipeDots"> en projects.html
-  - Clases CSS: .projects-swipe-dots · .projects-swipe-dot · .projects-swipe-dot--active
+Lista de proyectos en móvil/tablet (≤768px): vertical, una tarjeta debajo de otra (igual que
+  en escritorio), con aspect-ratio 16/9 en vez de 21/9, título y subtítulo siempre visibles
+  abajo a la izquierda, y sin dock de logos (los logos se muestran dentro del modal)
+  - No hay carrusel horizontal: el que se describió en una sesión anterior (initProjectSwipe,
+    #swipeDots, scroll-snap + dots) no existe en el código actual. El usuario confirmó en la
+    sesión 16 que prefiere la lista vertical tal como está
 Swipe táctil en galería del modal (navegación entre archivos del proyecto)
   - Deslizar izquierda → siguiente imagen/vídeo; deslizar derecha → anterior
   - Umbral de activación: 50px (los taps normales no activan la navegación)
@@ -204,7 +209,11 @@ Proyecto 5 — Dettlaff van der Eretein — Fan Art  (Arte Digital / Fan Art)
                                ReferenciasVampiro,
                                YouTube: https://www.youtube.com/embed/7g_-AkyrFR0 (último)
   The Witcher 3: Blood and Wine · referencia: busto de Marcin Blaszczak
-  Logos en dock: ZBrush · Substance 3D Painter (se excluyen "The Witcher 3" / "Blood and Wine" del
+  Subtítulo: ZBrush · Substance 3D Painter · Marmoset Toolbag · The Witcher 3 · Blood and Wine
+  Tags: ZBrush, Substance 3D Painter, Marmoset Toolbag, Fan Art, The Witcher 3, Blood and Wine,
+    Dettlaff, Character Art, Arte Digital
+  Logos en dock: ZBrush · Substance 3D Painter · Marmoset Toolbag (Marmoset añadido en sesión 16
+    a petición del usuario, también en subtítulo y tags) (se excluyen "The Witcher 3" / "Blood and Wine" del
     subtítulo por no ser herramientas de software)
   Bilingüe: data-desc + data-desc-en / data-title-en / data-cat-en
 
@@ -214,7 +223,11 @@ Proyecto 6 — Anuncio Conceptual Canon  (3D / Motion)
                                alvaro-gomez-3mejora, alvaro-gomez-4mejora,
                                YouTube: https://www.youtube.com/embed/QZ66ig0SeUM (último)
   tyFlow · cloth simulation · Canon F-1 de Sketchfab (autor: Miguel Adão)
-  Logos en dock: 3ds Max · tyFlow ("Cloth Simulation" del subtítulo no es una herramienta con logo)
+  Subtítulo: 3ds Max · tyFlow · Arnold Renderer · After Effects · Cloth Simulation
+  Tags: 3ds Max, tyFlow, Arnold Renderer, After Effects, Cloth Simulation, Canon, Motion Graphics
+  Logos en dock: 3ds Max · tyFlow · Arnold Renderer · After Effects ("Cloth Simulation" del
+    subtítulo no es una herramienta con logo; Arnold y After Effects añadidos en sesión 16 a
+    petición del usuario, también en subtítulo y tags)
   Bilingüe: data-desc + data-desc-en / data-title-en / data-cat-en
 
 
@@ -436,7 +449,8 @@ Completado:
   ✓ Stat "Herramientas" actualizado a 10+
   ✓ Traducciones ES/EN completas en todas las secciones
   ✓ Analytics Umami integrado en los 5 HTML (script defer en <head>)
-  ✓ Carrusel horizontal en projects.html para móvil/tablet (scroll-snap + dots)
+  ✓ Lista vertical de proyectos en móvil/tablet (≤768px), confirmada por el usuario en la
+      sesión 16 (el carrusel horizontal de una sesión anterior ya no existe en el código)
   ✓ Swipe táctil en galería del modal (navegar entre archivos de cada proyecto)
   ✓ Swipe táctil en visor fullscreen
   ✓ Descripción del modal renderizada con .innerHTML → permite enlaces HTML en data-desc/data-desc-en
@@ -478,6 +492,17 @@ Completado:
       commit inicial (nombre incorrecto "Álvaro García", rutas y estructura obsoletas) —
       ahora es mínimo (nombre real, una línea de descripción, enlace a la web en vivo) —
       ver sesión 15
+  ✓ Animación de entrada en cascada (fundido + subida + escalado 0.92→1) para las 3
+      tarjetas de "Trabajos recientes" en index.html (.recent__item dentro de
+      .recent__grid) — ver sesión 16
+  ✓ Misma animación de entrada en cascada en la lista de projects.html (.project-item
+      dentro de .project-list), sustituyendo al .fade-up que tenían — ver sesión 16
+  ✓ Logos añadidos al dock: Arnold Renderer + After Effects en Anuncio Conceptual Canon,
+      Marmoset Toolbag en Dettlaff, y sus subtítulos y tags actualizados para coincidir —
+      ver sesión 16
+  ✓ Selector de idioma rediseñado: píldora con las dos banderas + cápsula deslizante,
+      etiqueta que sigue al cursor y colores en variables --lang-* — ver sesión 16
+
 Pendiente (Robot Armado):
   ▸ Crear carpeta assets/img/robot-armado/ con imagen de portada y UDIM layout (.webp)
   ▸ Crear carpeta assets/marmoset/robot-armado/ con el export del visor interactivo de Marmoset
@@ -490,6 +515,160 @@ Pendiente (general):
   ▸ Dominio propio (opcional) — actualmente publicado en subdominio gratuito de GitHub Pages
   ▸ Redesplegar apps-script/Code.gs en script.google.com (nueva implementación) para que la
     validación de email + honeypot del backend entre en vigor en la URL pública ya usada
+
+Novedades sesión 16 (diciembre 2026):
+  ✓ Animación de entrada en cascada en "Trabajos recientes" (index.html), a petición del
+      usuario: al hacer scroll y que .recent__grid entra en pantalla, las 3 tarjetas
+      .recent__item aparecen una detrás de otra (izquierda a derecha), con fundido +
+      subida suave + escalado (zoom de entrada)
+      — js/main.js: nueva función initRecentReveal() (mismo patrón que initSkillBars()):
+        asigna --i (0,1,2) a cada tarjeta vía style.setProperty, añade la clase
+        js-reveal al .recent__grid y observa el grid completo (no cada tarjeta por
+        separado) con IntersectionObserver, threshold:0.15; al entrar en pantalla añade
+        in-view a las 3 tarjetas (dispara la cascada) y hace unobserve — no se repite en
+        scrolls posteriores. Llamada añadida junto a initSkillBars() en el DOMContentLoaded
+      — Si IntersectionObserver no existe en el navegador, la función sale sin añadir
+        js-reveal: las tarjetas quedan visibles con su estilo normal, sin animación
+      — css/style.css: la ocultación inicial (opacity:0, translateY(24px)) solo se aplica
+        bajo .recent__grid.js-reveal .recent__item — como esa clase solo la añade el JS,
+        si el script falla las tarjetas nunca quedan invisibles
+      — .recent__grid.js-reveal .recent__item.in-view usa animation:recentCardIn 0.6s
+        var(--ease) both con animation-delay: calc(var(--i, 0) * 0.15s) → cascada de
+        ~0.15s entre tarjeta y tarjeta sin repetir reglas a mano por tarjeta
+      — A petición del usuario (seguimiento tras la implementación inicial): se añadió
+        un zoom de entrada (escala 0.92→1) combinado con el fundido + subida. Como el
+        @keyframes fadeUp ya existente se reutiliza en .fade-up en index/about/contact/
+        projects/skills/privacy.html, no se tocó — se creó un @keyframes propio
+        recentCardIn (opacity 0→1, translateY(24px)→0, scale(0.92)→scale(1)) solo para
+        estas 3 tarjetas, sin afectar a ningún otro uso de .fade-up del sitio
+      — Añadida una línea dentro del @media (prefers-reduced-motion: reduce) ya existente
+        para que, con esa preferencia activa, las tarjetas se muestren directamente
+        (opacity:1, transform:none) — la regla global de ese bloque desactiva la animación
+        pero no revertía por sí sola el opacity:0 del estado inicial
+      — No se ha tocado el hover existente (zoom de imagen + overlay con nombre del
+        proyecto) ni el hero slideshow ni ninguna otra página
+      — Sin cambios en index.html: no hizo falta tocar las 3 .recent__item, todo se
+        resuelve con la clase en el contenedor (.recent__grid) + la variable --i puesta
+        desde JS
+  ✓ Cascada de entrada también en la sección de Proyectos (projects.html), a petición del
+      usuario ("como el de inicio"), con la condición de que tras el efecto todo funcione
+      igual que antes (filtros, hover, dock de logos, modal, ?open=N)
+      — js/main.js: nueva función initProjectsReveal(), llamada justo después de
+        initRecentReveal() en el DOMContentLoaded (antes de initFilter/initModal)
+      — Diferencia con inicio: la lista es larga (6 tarjetas 21/9), así que se observa
+        cada .project-item por separado (IntersectionObserver, threshold:0.15) en vez
+        del contenedor entero: las tarjetas que entran en pantalla en el mismo momento
+        se escalonan entre sí (--i = 0,1,2… dentro de ese lote, en orden del DOM) y las
+        de más abajo hacen su entrada al llegar a ellas con el scroll
+      — Las tarjetas traían en el HTML .fade-up / .delay-1 / .delay-2; el JS se las
+        quita al activar la cascada (si no, la animación fadeUp pisaría a la nueva). Sin
+        IntersectionObserver la función sale sin tocar nada y se mantiene el .fade-up
+        original. projects.html no se ha modificado
+      — css/style.css: @keyframes propio projectCardIn (igual que recentCardIn: opacity
+        0→1, translateY(24px)→0, scale(0.92)→1, 0.6s, 0.15s entre tarjetas); la
+        ocultación inicial solo bajo .project-list.js-reveal .project-item (si falla el
+        JS, nunca quedan invisibles); línea añadida en el bloque prefers-reduced-motion
+      — Comportamiento posterior intacto: al terminar la animación (animationend) el
+        retardo --i de esa tarjeta vuelve a 0, para que al filtrar y volver a mostrarla
+        reaparezca al momento (antes también se re-animaba con fadeUp al pasar de
+        display:none a visible). Hover, velo, dock de logos y modal no se han tocado: la
+        animación deja el mismo estado final (transform neutro) que dejaba fadeUp
+      — En móvil la lista es vertical y la cascada funciona igual que en escritorio
+  ✓ Documentación corregida: las secciones 4 y 14 describían un carrusel horizontal de
+      proyectos en móvil (initProjectSwipe, #swipeDots) que ya no existe en js/main.js ni
+      en projects.html. El usuario revisó la web en móvil y prefiere la lista vertical
+      actual, así que ahora ambas secciones la describen como vertical. Sin cambios en el
+      código. La entrada histórica de la sesión en que se añadió el carrusel se deja tal
+      cual, como registro
+  ✓ Logos nuevos en el dock de projects.html, a petición del usuario:
+      — Anuncio Conceptual Canon: + Arnold Renderer (autodesk-arnold.png) y After Effects
+        (Adobe_After_Effects.png), al final, tras 3ds Max · tyFlow
+      — Dettlaff van der Eretein — Fan Art: + Marmoset Toolbag (marmoset.png), al final, tras
+        ZBrush · Substance 3D Painter
+      — Se reutilizan los mismos archivos e <img> que ya usan otros proyectos (sin filtro
+        logo-white, igual que en ellos). El modal en móvil (.modal__logos) copia el dock de
+        la tarjeta desde JS, así que los nuevos logos aparecen también ahí sin más cambios
+      — Seguimiento (a petición del usuario): subtítulos (.project-item__desc) y data-tags
+        actualizados para coincidir con los logos:
+        · Canon: subtítulo "3ds Max · tyFlow · Arnold Renderer · After Effects · Cloth
+          Simulation"; tags + Arnold Renderer, After Effects (tras tyFlow)
+        · Dettlaff: subtítulo "ZBrush · Substance 3D Painter · Marmoset Toolbag · The Witcher
+          3 · Blood and Wine"; tags + ZBrush, Substance 3D Painter, Marmoset Toolbag al
+          principio (antes no figuraba ninguna herramienta en sus tags)
+        · Ninguno de los dos tiene data-list-desc-en, así que el subtítulo es el mismo en
+          ES y EN (nombres de herramientas, no necesitan traducción)
+  ✓ Banderas en los botones de idioma, a petición del usuario: en vez del texto ES / EN se
+      usan los SVG de assets/img/logos/Flags/ (es.svg = España, Gb.svg = Reino Unido; el
+      archivo LICENSE-flag-icons.txt de la misma carpeta es la licencia de esos iconos)
+      — Se mantiene la lógica anterior: el botón muestra el idioma AL QUE se cambia (antes
+        ponía "EN" estando en español) → en español se ve la bandera Gb, en inglés la es
+      — Afecta a los dos botones que existían: #langToggle del nav (js/layout.js, todas
+        las páginas) y #modalLangToggle del modal de proyecto (projects.html)
+      — js/main.js: nueva función renderLangBtn(btn), junto a toggleLang(); sustituye a las
+        3 líneas que ponían el texto (applyLang, refreshModalText y la apertura del modal).
+        Cambia el src de la <img class="lang-flag"> y pone aria-label/title ("Switch to
+        English" / "Cambiar a español") para que el botón siga teniendo nombre accesible
+        y tooltip al no tener texto
+      — js/layout.js y projects.html: los botones ya traen la bandera Gb en el HTML inicial
+        (no aparece el texto "EN" un instante antes de que corra el JS)
+      — css/style.css: .nav__lang y .modal__lang pasan a inline-flex centrado; la bandera
+        (.lang-flag) mide 1.15em de alto en proporción 4:3 — en em para que crezca con el
+        font-size que ya tenía cada botón (incluido el tamaño mayor del nav en escritorio,
+        sesión 15); opacidad 0.85 → 1 en hover. Se conservan el borde, padding y hover
+        del borde en color acento que ya tenían
+      — (Sustituido después en esta misma sesión por el selector de píldora, abajo)
+  ✓ Rediseño del selector de idioma, a petición del usuario (plan presentado y confirmado
+      antes de implementar):
+      — Diseño: píldora horizontal de fondo claro y bordes totalmente redondeados con las
+        dos banderas una al lado de la otra (británica Gb.svg a la izquierda, española
+        es.svg a la derecha; el archivo se llama "Gb.svg" con G mayúscula y se referencia
+        así porque GitHub Pages distingue mayúsculas). Detrás de la bandera activa, una
+        cápsula de color (.lang-switch__capsule) que se desliza con transform:translateX en
+        280 ms ease. La bandera no activa va al 60 % de opacidad (100 % en hover/foco)
+      — El cambio de idioma no recarga la página (applyLang repinta en el sitio), así que la
+        animación se ve tal cual. Al cargar una página, la cápsula se pinta ya en su sitio
+        (layout.js lee localStorage al generar el HTML) y la transición solo se activa con
+        la clase .is-ready, añadida tras el primer pintado → sin saltos al navegar
+      — Componente único: langSwitchHTML() en js/layout.js genera el HTML; se usa en el nav
+        y en el hueco <div data-lang-switch-slot="lang-switch--compact"> del modal de
+        projects.html (layout.js sustituye el hueco). Todo el tamaño va en em, así que la
+        variante del modal solo cambia el font-size. Medidas en rem → crece con el escalado
+        de pantallas grandes (≥2200px / ≥3200px)
+      — Colores (provisionales neutros) en :root de css/style.css: --lang-pill-bg,
+        --lang-pill-border, --lang-capsule-bg, --lang-focus-ring, --lang-tooltip-bg,
+        --lang-tooltip-text, --lang-tooltip-border
+      — Etiqueta que sigue al cursor (.lang-tooltip, un único div al final de <body>,
+        aria-hidden, pointer-events:none, fundido de 150 ms, z-index 1000 para quedar por
+        encima del modal y del visor fullscreen): solo con ratón (pointerType 'mouse') y
+        solo sobre la bandera NO activa. Texto según el idioma de la página: "Cambiar a
+        Inglés" / "Switch to Spanish" (claves lang.switch de TRANSLATIONS). Cerca de un
+        borde se coloca al otro lado del cursor y nunca se sale de la ventana. Se oculta
+        al hacer scroll. En táctil no aparece: tocar la bandera cambia el idioma
+      — Bandera activa: sin etiqueta, sin efecto al clic, cursor normal, aria-current="true"
+        y tabindex="-1" (decisión del usuario: con Tab solo se alcanza la del otro idioma)
+      — Teclado: Tab llega a la bandera no activa (contorno de foco visible, color
+        --lang-focus-ring); al enfocarla aparece la etiqueta fija debajo con solo el nombre
+        del idioma, "English" o "Español" (decisión del usuario). Enter cambia el idioma y
+        el foco pasa a la otra bandera (la activa ya no es alcanzable)
+      — Accesibilidad: aria-label "English" / "Español" en cada bandera; el grupo lleva
+        role="group" con aria-label "Idioma" / "Language" (clave lang.group)
+      — prefers-reduced-motion: sin transición en la cápsula, las banderas ni la etiqueta
+      — js/main.js: toggleLang() pasa a setLang(lang); se eliminan renderLangBtn() y los ids
+        #langToggle / #modalLangToggle; applyLang() llama a updateLangSwitches(), que
+        sincroniza todos los selectores de la página (en projects.html el del nav y el del
+        modal cambian a la vez)
+      — css/style.css: eliminados .nav__lang, .modal__lang y .lang-flag; nuevo bloque
+        "Selector de idioma" junto a los estilos del nav
+      — Pendiente de revisión visual del usuario en escritorio y móvil (Live Server)
+  ✓ Colores del selector de idioma adaptados a la web, a petición del usuario (sustituyen a
+      los provisionales neutros de fondo claro): píldora oscura #141414 (= --bg-card) con
+      borde #2a2a2a, que pasa a var(--accent) en hover (mismo patrón que tenía el antiguo
+      botón de idioma); cápsula = acento de la página al 32 % (color-mix) y contorno de foco
+      = var(--accent) → cada página muestra su propio acento (el <style> de cada HTML
+      redefine --accent en :root y las variables --lang-* lo heredan); etiqueta #141414 con
+      texto #e8e0d0 y borde #2a2a2a. Nueva variable --lang-pill-border-hover. Sombra de las
+      banderas cambiada a un filo claro sutil (antes oscuro, pensado para fondo claro) y
+      bandera no activa al 55 % de opacidad
 
 Novedades sesión 15 (septiembre 2026):
   ✓ Preocupación del usuario: en contact.html se podía escribir cualquier texto en el campo
