@@ -111,6 +111,8 @@ const TRANSLATIONS = {
     'contact.available':        'Disponible para proyectos',
 
     'gallery.download': 'Descargar',
+    'gallery.maximize': 'Ver en pantalla completa',
+    'gallery.minimize': 'Salir de pantalla completa',
 
     'privacy.eyebrow': 'Legal',
     'privacy.title':   'Política de Privacidad',
@@ -239,6 +241,8 @@ const TRANSLATIONS = {
     'contact.available':        'Available for projects',
 
     'gallery.download': 'Download',
+    'gallery.maximize': 'View full screen',
+    'gallery.minimize': 'Exit full screen',
 
     'privacy.eyebrow': 'Legal',
     'privacy.title':   'Privacy Policy',
@@ -279,6 +283,10 @@ function refreshModalText() {
     dlText.textContent = t('gallery.download');
     dlText.closest('.gallery__download').setAttribute('aria-label', t('gallery.download'));
   }
+  overlay.querySelectorAll('.gallery__max').forEach(btn => {
+    btn.setAttribute('aria-label', t('gallery.maximize'));
+    btn.title = t('gallery.maximize');
+  });
 }
 
 function t(key) {
@@ -669,6 +677,30 @@ function initModal() {
     return src.startsWith('layers:');
   }
 
+  // Foto normal (no vídeo, YouTube, embed ni visor de capas)
+  function isImage(src) {
+    return !isYoutube(src) && !isEmbed(src) && !isVideo(src) && !isLayers(src);
+  }
+
+  // Iconos ⤢ (maximizar) y salir: los mismos del visor de capas
+  function maxIcon(min) {
+    const icons = window.LayerViewer && window.LayerViewer.icons;
+    return icons ? (min ? icons.min : icons.max) : (min ? '&#10530;' : '&#10529;');
+  }
+
+  // Enlace de descarga (Google Drive) de la entrada idx de la galería abierta
+  function downloadUrl(idx) {
+    if (!currentModalItem || idx === null || idx === undefined) return '';
+    const links = (currentModalItem.dataset.downloadLinks || '').split(',').map(s => s.trim());
+    return links[idx] || '';
+  }
+  function downloadHtml(url) {
+    return `<a class="gallery__download" href="${url}" target="_blank" rel="noopener noreferrer" aria-label="${t('gallery.download')}">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="gallery__download-text">${t('gallery.download')}</span>
+        </a>`;
+  }
+
   function destroyLayerViewer() {
     if (activeLayerViewer) { activeLayerViewer.destroy(); activeLayerViewer = null; }
   }
@@ -689,7 +721,7 @@ function initModal() {
     return { src, volume, quality };
   }
 
-  function setFsMedia(entry) {
+  function setFsMedia(entry, idx) {
     const { src, volume, quality } = parseMedia(entry);
     if (isYoutube(src)) {
       const vq = quality ? `&vq=${quality}` : '';
@@ -707,15 +739,47 @@ function initModal() {
       fsMedia.innerHTML = `<video src="${src}" autoplay loop playsinline controls></video>`;
       if (volume !== null) { const v = fsMedia.querySelector('video'); if (v) v.volume = volume; }
     } else {
-      fsMedia.innerHTML = `<img src="${src}" alt="">`;
+      // Foto: botón de salir (esquina inferior derecha, como el visor de capas)
+      // y botón de descarga si la galería tiene enlace para esta imagen
+      const dl = downloadUrl(idx);
+      fsMedia.innerHTML = `<img src="${src}" alt="" draggable="false">
+        ${dl ? downloadHtml(dl) : ''}
+        <button type="button" class="layer-viewer__max gallery__max fs-max" aria-label="${t('gallery.minimize')}" title="${t('gallery.minimize')}">${maxIcon(true)}</button>`;
+      fsMedia.querySelector('.fs-max').addEventListener('click', e => { e.stopPropagation(); closeFullscreen(); });
+      const dlBtn = fsMedia.querySelector('.gallery__download');
+      if (dlBtn) dlBtn.addEventListener('click', e => e.stopPropagation());
     }
+    // Solo con foto: gestos para el zoom (touch-action:none) y zoom a 1x
+    fullscreenEl.classList.toggle('fs-image', isImage(src));
+    if (fsZoom) fsZoom.reset(false);
   }
+
+  // ── Zoom del visor de fotos (motor compartido: js/image-zoom.js) ──
+  // Rueda / pellizco, arrastrar con zoom. Con zoom se ocultan flechas,
+  // contador, descarga y botón de salir, y deslizar no cambia de foto.
+  // Clic / toque: con zoom lo quita; sin zoom cierra el visor (en la foto o en
+  // el fondo). Sin zoom, deslizar el dedo cambia de foto.
+  const fsZoom = (fullscreenEl && window.ImageZoom) ? window.ImageZoom.attach(fullscreenEl, {
+    maxScale: 8,
+    enabled: () => fullscreenEl.classList.contains('open'),
+    getTarget: () => fsMedia.querySelector('img'),
+    ignore: 'button, a',
+    onZoomChange(zoomed) { fullscreenEl.classList.toggle('fs-zoomed', zoomed); },
+    onPanning(on) { fullscreenEl.classList.toggle('fs-panning', on); },
+    onTap() {
+      if (fsZoom.isZoomed()) fsZoom.reset(true);
+      else closeFullscreen();
+    },
+    onSwipe(dir) {
+      if (fullscreenState && fullscreenState.imgs.length > 1) navigateFullscreen(dir);
+    },
+  }) : null;
 
   // ── Fullscreen viewer ──────────────────────────────────────
   function openFullscreen(imgs, idx) {
     fullscreenState = Array.isArray(imgs) ? { imgs, idx } : null;
     const src = Array.isArray(imgs) ? imgs[idx] : imgs;
-    setFsMedia(src);
+    setFsMedia(src, fullscreenState ? idx : null);
     if (fullscreenState && fullscreenState.imgs.length > 1) {
       fsPrev.style.display = '';
       fsNext.style.display = '';
@@ -726,6 +790,8 @@ function initModal() {
       fsCounter.textContent = '';
     }
     fullscreenEl.classList.add('open');
+    // Móvil: oculta las barras del navegador (ver js/image-zoom.js)
+    if (window.ImageZoom) window.ImageZoom.enterScreen(fullscreenEl);
   }
 
   function navigateFullscreen(dir) {
@@ -742,7 +808,7 @@ function initModal() {
       }
       return;
     }
-    setFsMedia(entry);
+    setFsMedia(entry, fullscreenState.idx);
     fsCounter.textContent = `${fullscreenState.idx + 1} / ${fullscreenState.imgs.length}`;
     if (galleryState) {
       galleryState.idx = fullscreenState.idx;
@@ -753,16 +819,11 @@ function initModal() {
   function closeFullscreen() {
     const v = fsMedia && fsMedia.querySelector('video');
     if (v) v.pause();
+    if (fsZoom) fsZoom.reset(false);
     if (fsMedia) fsMedia.innerHTML = '';
-    fullscreenEl.classList.remove('open');
+    fullscreenEl.classList.remove('open', 'fs-image', 'fs-zoomed', 'fs-panning');
     fullscreenState = null;
-  }
-
-  if (fullscreenEl) {
-    fullscreenEl.addEventListener('click', e => {
-      if (e.target === fullscreenEl) closeFullscreen();
-      if (e.target.tagName === 'IMG' && e.target.closest('#fsMedia')) closeFullscreen();
-    });
+    if (window.ImageZoom) window.ImageZoom.exitScreen(fullscreenEl);
   }
   if (fsPrev) fsPrev.addEventListener('click', e => { e.stopPropagation(); navigateFullscreen(-1); });
   if (fsNext) fsNext.addEventListener('click', e => { e.stopPropagation(); navigateFullscreen(1); });
@@ -788,24 +849,30 @@ function initModal() {
     }
     let downloadBtn = '';
     if (!isYoutube(src) && !isVideo(src) && currentModalItem) {
-      const links = (currentModalItem.dataset.downloadLinks || '').split(',').map(s => s.trim());
-      const dlUrl = links[idx] || '';
-      if (dlUrl) {
-        downloadBtn = `<a class="gallery__download" href="${dlUrl}" target="_blank" rel="noopener noreferrer" aria-label="${t('gallery.download')}">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span class="gallery__download-text">${t('gallery.download')}</span>
-        </a>`;
-      }
+      const dlUrl = downloadUrl(idx);
+      if (dlUrl) downloadBtn = downloadHtml(dlUrl);
     }
+    // Fotos: botón ⤢ para abrir el visor a pantalla completa (igual que el
+    // visor de capas, que trae el suyo). Clic en la foto también lo abre.
+    const maxBtn = isImage(src)
+      ? `<button type="button" class="layer-viewer__max gallery__max" aria-label="${t('gallery.maximize')}" title="${t('gallery.maximize')}">${maxIcon(false)}</button>`
+      : '';
     mediaWrap.innerHTML = `
       ${mediaEl}
       ${downloadBtn}
+      ${maxBtn}
       <button class="gallery__prev" aria-label="Anterior">&#8249;</button>
       <button class="gallery__next" aria-label="Siguiente">&#8250;</button>
       <div class="gallery__counter">${idx + 1} / ${imgs.length}</div>
     `;
     if (downloadBtn) {
       mediaWrap.querySelector('.gallery__download').addEventListener('click', e => e.stopPropagation());
+    }
+    if (maxBtn) {
+      mediaWrap.querySelector('.gallery__max').addEventListener('click', e => {
+        e.stopPropagation();
+        openFullscreen(galleryState.imgs, galleryState.idx);
+      });
     }
     if (isLayers(src) && window.LayerViewer) {
       activeLayerViewer = window.LayerViewer.mount(mediaWrap.querySelector('.layer-viewer-slot'), src.slice('layers:'.length).trim(), { fill: true, lazy: false });
@@ -871,14 +938,24 @@ function initModal() {
     if (mediaWrap) mediaWrap.innerHTML = '';
   }
 
+  // Página ampliada con el zoom del navegador (pellizco con dos dedos). Mientras
+  // lo está, deslizar el dedo sirve para moverse por la imagen ampliada, no para
+  // cambiar de imagen: para eso se usan las flechas laterales.
+  function isPageZoomed() {
+    return !!(window.visualViewport && window.visualViewport.scale > 1.01);
+  }
+
   // ── Swipe táctil en galería del modal ───────────────────────
   const galleryMediaEl = overlay.querySelector('.modal__media');
   let swipeStartX = 0;
+  let swipeMulti = false;  // el gesto ha usado dos dedos (pellizco): no es swipe
   galleryMediaEl.addEventListener('touchstart', e => {
-    swipeStartX = e.touches[0].clientX;
+    if (e.touches.length === 1) { swipeStartX = e.touches[0].clientX; swipeMulti = false; }
+    else swipeMulti = true;
   }, { passive: true });
   galleryMediaEl.addEventListener('touchend', e => {
     if (!galleryState) return;
+    if (e.touches.length || swipeMulti || isPageZoomed()) return;
     // embeds (Marmoset) y visor de capas: el gesto es para interactuar con ellos
     const curSrc = parseMedia(galleryState.imgs[galleryState.idx]).src;
     if (isEmbed(curSrc) || isLayers(curSrc)) return;
@@ -891,19 +968,7 @@ function initModal() {
     renderGallery(galleryMediaEl, galleryState.imgs, galleryState.idx, title);
   }, { passive: true });
 
-  // ── Swipe táctil en visor fullscreen ────────────────────────
-  if (fullscreenEl) {
-    let fsTouchX = 0;
-    fullscreenEl.addEventListener('touchstart', e => {
-      fsTouchX = e.touches[0].clientX;
-    }, { passive: true });
-    fullscreenEl.addEventListener('touchend', e => {
-      if (fullscreenState && isEmbed(parseMedia(fullscreenState.imgs[fullscreenState.idx]).src)) return;
-      const dx = e.changedTouches[0].clientX - fsTouchX;
-      if (Math.abs(dx) < 50) return;
-      dx < 0 ? navigateFullscreen(1) : navigateFullscreen(-1);
-    }, { passive: true });
-  }
+  // (El swipe del visor a pantalla completa lo gestiona fsZoom: onSwipe)
 
   items.forEach(item => {
     item.addEventListener('click', () => openModal(item));

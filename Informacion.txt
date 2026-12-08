@@ -36,7 +36,9 @@ about.html    → Sobre mí: bio, foto, timeline "Experiencia y Formación" y CV
 contact.html  → Contacto: formulario + links a redes y CV
 
 Archivos principales: css/style.css · js/main.js · js/layout.js (nav y footer compartidos) ·
-  js/layer-viewer.js (visor de capas, solo cargado en projects.html)
+  js/layer-viewer.js (visor de capas, solo cargado en projects.html) ·
+  js/image-zoom.js (motor de zoom compartido por los visores a pantalla completa, solo en
+  projects.html; se carga antes que layer-viewer.js)
 Backend contacto: apps-script/Code.gs (referencia; se despliega manualmente en script.google.com — ver sección 16)
 
 
@@ -542,6 +544,11 @@ Pendiente (Robot Armado):
 
 Pendiente (general):
   ▸ Dominio propio (opcional) — actualmente publicado en subdominio gratuito de GitHub Pages
+  ▸ RECORDAR AL USUARIO (lo pidió): en móvil, al maximizar una imagen se pide la pantalla
+    completa del navegador (oculta las barras en Android). Preguntarle si lo mantiene o
+    vuelve a como antes; para quitarlo, borrar las llamadas a ImageZoom.enterScreen /
+    exitScreen en js/main.js (openFullscreen/closeFullscreen) y js/layer-viewer.js
+    (maximize/restore)
   ▸ Redesplegar apps-script/Code.gs en script.google.com (nueva implementación) para que la
     validación de email + honeypot del backend entre en vigor en la URL pública ya usada
 
@@ -960,6 +967,68 @@ Novedades sesión 16 (diciembre 2026):
         ellas con el scroll, igual que en la carga inicial
       — Sin cambios en CSS ni HTML. Sin IntersectionObserver o con prefers-reduced-motion
         el filtro sigue funcionando sin animación, como antes
+  ✓ Zoom con los dedos en móvil (projects.html), a petición del usuario:
+      — Visor normal de fotos (modal y #imgFullscreen): se mantiene el zoom del propio
+        navegador (pellizco), que deja que la foto crezca y ocupe toda la pantalla. Antes
+        chocaba con el swipe para cambiar de imagen: al mover la foto ampliada se pasaba a
+        la siguiente. Ahora, mientras la página está ampliada (visualViewport.scale > 1)
+        o si el gesto ha usado dos dedos, deslizar no cambia de imagen; para pasar de
+        imagen con zoom se usan las flechas laterales. Un toque sigue cerrando el visor
+        (sin doble toque). js/main.js: isPageZoomed() + comprobaciones en los dos
+        manejadores de swipe (galería del modal y visor fullscreen)
+      — Visor de capas (Robot Armado) a pantalla completa en táctil (pointer: coarse):
+        con zoom, la capa ampliada ya no queda recortada dentro del recuadro del visor;
+        sale de él y puede ocupar toda la pantalla. js/layer-viewer.js: zoomOverflow() y
+        applyZoom() limitan el movimiento a los bordes de la pantalla (si la imagen cabe
+        en un eje, se centra sobre el visor) y añaden la clase is-zoom-overflow.
+        css/style.css: con esa clase, .layer-viewer__stage overflow:visible y un ::after
+        fixed a pantalla completa (z 53, bajo los botones) para poder arrastrar o tocar
+        fuera del recuadro. Un toque sigue volviendo a las franjas. En ordenador no
+        cambia nada (zoom con rueda recortado al visor, como antes)
+      — Seguimiento (a petición del usuario): con zoom en el visor de capas, el nombre de
+        la capa (.layer-viewer__badge), el botón de ampliar (.layer-viewer__max) y el de
+        descarga (.layer-viewer__download) se desvanecen con fundido (opacity, ~350ms)
+        para no tapar la imagen; regla .layer-viewer.is-zoomed … en css/style.css. Un
+        toque con zoom ya no vuelve a las franjas: quita el zoom con una transición de
+        300ms (resetZoomAnimated() en js/layer-viewer.js) y nombre y botones reaparecen;
+        sin zoom, un toque vuelve a las franjas como antes. El ::after táctil baja a
+        z-index 51 para quedar bajo el nombre y los botones. Vale también para ordenador
+        (zoom con rueda; un clic con zoom lo quita)
+      — Nota: el zoom propio para #imgFullscreen propuesto en una petición anterior no
+        llegó a quedarse en el código (el usuario prefirió el zoom del navegador)
+  ✓ Mismo sistema de zoom y maximizar en TODAS las imágenes de todos los proyectos,
+      en ordenador y móvil, a petición del usuario (Robot Armado mantiene además la
+      elección de capa, como caso excepcional)
+      — Nuevo js/image-zoom.js (ImageZoom.attach): motor común con Pointer Events.
+        Rueda = zoom en el cursor; pellizco = zoom entre los dedos (1x–8x); con zoom,
+        arrastrar mueve la imagen, que puede salir de su recuadro y ocupar toda la
+        pantalla sin que sus bordes se despeguen de los de la pantalla (si cabe en un
+        eje, se centra); por debajo de 1,02x al alejar vuelve exactamente a 1x
+        (corrige que con la rueda quedara un zoom casi nulo que mantenía ocultos los
+        botones, p. ej. el de salir de pantalla completa); clic/toque sin moverse →
+        onTap (se atiende en 'click' para que no caiga un clic fantasma bajo el visor);
+        deslizar sin zoom (solo táctil) → onSwipe. Incluye enterScreen/exitScreen
+        (pantalla completa del navegador, solo táctil)
+      — Visor de fotos (#imgFullscreen, js/main.js "Zoom del visor de fotos"): usa el
+        motor sobre todo el visor. Clic/toque con zoom = quitar zoom (con transición);
+        sin zoom = cerrar (en la foto o en el fondo). Esc cierra. Sin zoom: flechas,
+        teclado o deslizar para cambiar de foto; con zoom, deslizar mueve la foto.
+        Con zoom se desvanecen flechas, contador, descarga y botón de salir (2a). La
+        foto lleva dentro botón de salir (abajo a la derecha, mismo estilo e icono que
+        el visor de capas: LayerViewer.icons) y su botón de descarga de Google Drive.
+        El contador pasa arriba al centro. Sustituye al zoom del navegador y al antiguo
+        swipe con touch events del visor; touch-action:none solo con foto (.fs-image)
+      — Modal: cada foto lleva botón ⤢ (.layer-viewer__max.gallery__max, sobre el
+        contador) que abre el visor; clic/toque en la foto también lo abre
+      — Visor de capas (js/layer-viewer.js): su zoom propio se sustituye por el motor
+        común (mismo comportamiento). Toque en franja = capa ampliada; con zoom, toque
+        = quitar zoom; sin zoom, toque = volver a franjas. La capa con zoom ya sale del
+        recuadro también en ordenador. Al maximizar en móvil pide pantalla completa del
+        navegador. Botón de salir visible siempre que no hay zoom; también se sale con
+        Esc o clic en el fondo vacío
+      — Traducciones nuevas: gallery.maximize / gallery.minimize. CSS: bloque "VISOR DE
+        FOTOS A PANTALLA COMPLETA: ZOOM Y BOTONES" en css/style.css; .gallery__download
+        con transición de opacidad (el fundido de la descarga era instantáneo)
 
 Novedades sesión 15 (septiembre 2026):
   ✓ Preocupación del usuario: en contact.html se podía escribir cualquier texto en el campo

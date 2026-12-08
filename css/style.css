@@ -1058,8 +1058,9 @@ ul { list-style: none; }
 }
 .fs-counter {
   position: absolute;
-  bottom: 1.5rem;
-  right: 1.5rem;
+  top: 1.5rem;                 /* arriba al centro: abajo a la derecha está el botón de salir */
+  left: 50%;
+  transform: translateX(-50%);
   font-family: var(--font-mono);
   font-size: 0.72rem;
   letter-spacing: 0.1em;
@@ -1069,6 +1070,36 @@ ul { list-style: none; }
   border-radius: var(--radius);
   pointer-events: none;
 }
+
+/* ============================================================
+   VISOR DE FOTOS A PANTALLA COMPLETA: ZOOM Y BOTONES
+   Mismo sistema que el visor de capas maximizado (motor: js/image-zoom.js;
+   lógica del visor: "Zoom del visor de fotos" en js/main.js).
+   - Ordenador: rueda = zoom en el cursor, arrastrar = mover; clic = quitar
+     zoom o, sin zoom, cerrar (en la foto o en el fondo).
+   - Móvil: pellizco = zoom entre los dedos, un dedo = mover; toque = quitar
+     zoom o, sin zoom, cerrar; deslizar sin zoom = cambiar de foto.
+   - Con zoom se desvanecen flechas, contador, descarga y botón de salir.
+   ============================================================ */
+/* Las fotos llevan dentro sus botones (salir, descarga), en sus esquinas */
+#fsMedia { position: relative; }
+/* Gestos del visor: el navegador no hace zoom de página ni scroll */
+.img-fullscreen.fs-image { touch-action: none; }
+.img-fullscreen.fs-zoomed,
+.img-fullscreen.fs-zoomed #fsMedia img { cursor: grab; }
+.img-fullscreen.fs-panning,
+.img-fullscreen.fs-panning #fsMedia img { cursor: grabbing; }
+/* Botón ⤢ / salir de las fotos: reutiliza el estilo de .layer-viewer__max
+   (necesita la duración del fundido, que fuera del visor de capas no existe) */
+.gallery__max { --lv-duration: 350ms; }
+#fsMedia .gallery__download { z-index: 54; }
+/* Con zoom: fundido de flechas, contador, descarga y botón de salir */
+.fs-counter { transition: opacity 350ms ease; }
+.img-fullscreen.fs-zoomed .fs-prev,
+.img-fullscreen.fs-zoomed .fs-next,
+.img-fullscreen.fs-zoomed .fs-counter,
+.img-fullscreen.fs-zoomed #fsMedia .gallery__max,
+.img-fullscreen.fs-zoomed #fsMedia .gallery__download { opacity: 0; pointer-events: none; }
 
 /* Gallery navigation inside modal */
 .modal__media { position: relative; }
@@ -1219,10 +1250,29 @@ ul { list-style: none; }
 .layer-viewer.is-full .layer-viewer__stage { cursor: zoom-out; }
 .layer-viewer__download { z-index: 54; cursor: pointer; }
 .layer-viewer__download[hidden] { display: none; }
+/* Con zoom: el nombre de la capa, el botón de ampliar y el de descarga se
+   desvanecen (fundido, no de golpe) para no tapar la imagen. Vuelven al quitar
+   el zoom con un clic/toque (onTap del zoom en js/layer-viewer.js) */
+.layer-viewer.is-full.is-zoomed .layer-viewer__badge,
+.layer-viewer.is-zoomed .layer-viewer__max,
+.layer-viewer.is-zoomed .layer-viewer__download { opacity: 0; pointer-events: none; }
 /* Con zoom (solo a pantalla completa): arrastrar mueve la imagen */
 .layer-viewer.is-zoomed .layer-viewer__stage { cursor: grab; }
 .layer-viewer.is-zoomed.is-panning .layer-viewer__stage { cursor: grabbing; }
 .layer-viewer__stage .layer-viewer__layer { transform-origin: 0 0; }
+/* A pantalla completa (ordenador y móvil): con zoom, la capa sale del recuadro
+   del visor y puede ocupar toda la pantalla (motor: js/image-zoom.js) */
+.layer-viewer.is-zoom-overflow .layer-viewer__stage { overflow: visible; }
+/* Zona táctil del escenario = toda la pantalla mientras dura ese zoom: así se
+   puede arrastrar (o tocar para volver a las franjas) también sobre la parte de
+   la imagen que queda fuera del recuadro. Por debajo del nombre de la capa y
+   de los botones (z 52–54). */
+.layer-viewer.is-zoom-overflow .layer-viewer__stage::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 51;
+}
 
 /* Botón maximizar / salir (esquina inferior derecha) */
 .layer-viewer__max {
@@ -1240,7 +1290,7 @@ ul { list-style: none; }
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 50%;
   cursor: pointer;
-  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), background var(--dur) var(--ease), opacity var(--lv-duration) ease;
 }
 .layer-viewer__max:hover,
 .layer-viewer__max:focus-visible {
@@ -1360,7 +1410,7 @@ ul { list-style: none; }
   text-decoration: none;
   white-space: nowrap;
   backdrop-filter: blur(4px);
-  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease), background var(--dur) var(--ease), opacity 350ms ease;
 }
 .gallery__download:hover {
   border-color: var(--accent);

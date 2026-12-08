@@ -9,7 +9,11 @@
      igual de interactivo; se sale con el botón, Esc o clic en el fondo
    - A pantalla completa, con una capa ampliada: zoom con la rueda en la
      posición del ratón (pellizco con dos dedos en táctil) y arrastrar para
-     mover la imagen ampliada
+     mover la imagen ampliada, que puede salir del recuadro y ocupar toda la
+     pantalla. Con zoom se ocultan nombre y botones; un clic/toque lo quita.
+     Motor de zoom compartido con el visor de fotos: js/image-zoom.js (debe
+     cargarse antes que este archivo)
+   - En móvil, al maximizar se pide la pantalla completa del navegador
    Sin librerías. Estilos y variables: bloque "LAYER VIEWER" de css/style.css.
 
    Uso:
@@ -40,9 +44,7 @@
     },
   };
 
-  const DRAG_THRESHOLD_PX = 6; // si el puntero se mueve más, no cuenta como clic
   const MAX_ZOOM = 8;          // zoom máximo sobre la capa ampliada (1 = sin zoom)
-  const WHEEL_SPEED = 0.0015;  // sensibilidad de la rueda
 
   const ICON_MAX = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
   const ICON_MIN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
@@ -291,50 +293,11 @@
     });
 
     // ── Zoom sobre la capa ampliada (solo a pantalla completa) ──
-    // transform en la <img> de la capa: translate(tx, ty) scale(s) con origen
-    // arriba a la izquierda. El escenario (overflow:hidden) recorta lo que sobra.
-    const zoom = { s: 1, tx: 0, ty: 0 };
+    // Motor compartido con el visor de fotos (js/image-zoom.js): rueda o
+    // pellizco, arrastrar con zoom, la capa puede salir del recuadro y ocupar
+    // toda la pantalla (clase is-zoom-overflow, ver CSS) y con zoom se ocultan
+    // nombre y botones (is-zoomed).
     function canZoom() { return maximized && full !== -1; }
-    function applyZoom() {
-      const w = stage.clientWidth, h = stage.clientHeight;
-      zoom.s  = Math.min(MAX_ZOOM, Math.max(1, zoom.s));
-      // la imagen siempre cubre el escenario: sin huecos al mover o alejar
-      zoom.tx = Math.min(0, Math.max(w - w * zoom.s, zoom.tx));
-      zoom.ty = Math.min(0, Math.max(h - h * zoom.s, zoom.ty));
-      if (full === -1) return;
-      const img = imgs[full];
-      img.style.transform = zoom.s === 1 ? '' : `translate(${zoom.tx}px, ${zoom.ty}px) scale(${zoom.s})`;
-      root.classList.toggle('is-zoomed', zoom.s > 1);
-    }
-    function resetZoom() {
-      if (full !== -1) imgs[full].style.transform = '';
-      zoom.s = 1; zoom.tx = 0; zoom.ty = 0;
-      root.classList.remove('is-zoomed', 'is-panning');
-    }
-    // Zoom a `newS` manteniendo fijo el punto (px, py) del escenario
-    function zoomAt(newS, px, py) {
-      newS = Math.min(MAX_ZOOM, Math.max(1, newS));
-      const k = newS / zoom.s;
-      zoom.tx = px - (px - zoom.tx) * k;
-      zoom.ty = py - (py - zoom.ty) * k;
-      zoom.s = newS;
-      applyZoom();
-    }
-    stage.addEventListener('wheel', e => {
-      if (!canZoom()) return;   // fuera de pantalla completa la rueda funciona como siempre
-      e.preventDefault();
-      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? stage.clientHeight : 1;
-      const rect = stage.getBoundingClientRect();
-      zoomAt(zoom.s * Math.exp(-e.deltaY * unit * WHEEL_SPEED), e.clientX - rect.left, e.clientY - rect.top);
-    }, { passive: false });
-
-    // ── Clic / toque, arrastre para mover y pellizco ────────────
-    // Clic sin moverse: amplía la capa o vuelve a las franjas.
-    // Con zoom: arrastrar mueve la imagen. Dos dedos: pellizco = zoom.
-    let down = null;   // posible clic
-    let pan = null;    // arrastre de la imagen ampliada
-    let pinch = null;  // pellizco con dos dedos
-    const pointers = new Map();
     function stripAt(clientX, clientY) {
       const rect = stage.getBoundingClientRect();
       const x = (clientX - rect.left) / rect.width;
@@ -343,69 +306,34 @@
       for (let i = 1; i < N; i++) if (x > lineX(i, y)) k = i;
       return k;
     }
-    function pinchState() {
-      const [a, b] = [...pointers.values()];
-      const rect = stage.getBoundingClientRect();
-      return {
-        d: Math.hypot(a.x - b.x, a.y - b.y) || 1,
-        mx: (a.x + b.x) / 2 - rect.left,
-        my: (a.y + b.y) / 2 - rect.top,
-      };
+    const zoomer = window.ImageZoom ? window.ImageZoom.attach(stage, {
+      maxScale: MAX_ZOOM,
+      enabled: canZoom,
+      getTarget: () => (full !== -1 ? imgs[full] : null),
+      transitionExtra: ', clip-path var(--lv-duration) ease',
+      onZoomChange(zoomed) {
+        root.classList.toggle('is-zoomed', zoomed);
+        if (zoomed) root.classList.add('is-zoom-overflow');
+      },
+      // is-zoom-overflow se quita cuando la capa ha terminado de encogerse
+      // (si no, el recuadro la recortaría a mitad de la transición)
+      onSettled() {
+        if (!root.classList.contains('is-zoomed')) root.classList.remove('is-zoom-overflow');
+      },
+      onPanning(on) { root.classList.toggle('is-panning', on); },
+      // Clic / toque sin moverse: franjas → amplía esa capa; capa con zoom →
+      // quita el zoom (con transición); capa sin zoom → vuelve a las franjas
+      onTap(e) {
+        if (full === -1) enterFull(stripAt(e.clientX, e.clientY));
+        else if (zoomer.isZoomed()) zoomer.reset(true);
+        else exitFull();
+      },
+    }) : null;
+    function applyZoom() { if (zoomer) zoomer.refresh(); }
+    function resetZoom() {
+      if (zoomer) zoomer.reset(false);
+      root.classList.remove('is-zoomed', 'is-panning', 'is-zoom-overflow');
     }
-    function endPan() {
-      pan = null;
-      root.classList.remove('is-panning');
-    }
-    stage.addEventListener('pointerdown', e => {
-      if (e.button !== undefined && e.button !== 0) return;
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pointers.size === 1) {
-        down = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false };
-        if (canZoom() && zoom.s > 1) {
-          pan = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: zoom.tx, ty: zoom.ty };
-          try { stage.setPointerCapture(e.pointerId); } catch (_) { /* puntero ya liberado */ }
-        }
-      } else if (pointers.size === 2 && canZoom()) {
-        const p = pinchState();
-        pinch = { d0: p.d, s0: zoom.s, ux: (p.mx - zoom.tx) / zoom.s, uy: (p.my - zoom.ty) / zoom.s };
-        if (down) down.moved = true;   // un pellizco nunca cuenta como clic
-        endPan();
-      }
-    });
-    stage.addEventListener('pointermove', e => {
-      if (!pointers.has(e.pointerId)) return;
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pinch && pointers.size >= 2) {
-        // el punto de la imagen que estaba entre los dedos sigue entre los dedos
-        const p = pinchState();
-        zoom.s = Math.min(MAX_ZOOM, Math.max(1, pinch.s0 * p.d / pinch.d0));
-        zoom.tx = p.mx - pinch.ux * zoom.s;
-        zoom.ty = p.my - pinch.uy * zoom.s;
-        applyZoom();
-        return;
-      }
-      if (down && e.pointerId === down.id &&
-          Math.hypot(e.clientX - down.x, e.clientY - down.y) > DRAG_THRESHOLD_PX) down.moved = true;
-      if (pan && e.pointerId === pan.id && down && down.moved) {
-        root.classList.add('is-panning');
-        zoom.tx = pan.tx + (e.clientX - pan.x);
-        zoom.ty = pan.ty + (e.clientY - pan.y);
-        applyZoom();
-      }
-    });
-    function onPointerEnd(e, isUp) {
-      pointers.delete(e.pointerId);
-      if (pinch && pointers.size < 2) pinch = null;
-      if (pan && e.pointerId === pan.id) endPan();
-      if (!down || e.pointerId !== down.id) return;
-      const wasClick = isUp && !down.moved;
-      down = null;
-      if (!wasClick) return;
-      if (full === -1) enterFull(stripAt(e.clientX, e.clientY));
-      else exitFull();
-    }
-    stage.addEventListener('pointerup', e => onPointerEnd(e, true));
-    stage.addEventListener('pointercancel', e => onPointerEnd(e, false));
 
     // ── Maximizar el visor completo ────────────────────────────
     // El mismo visor (mismo DOM y estado) se mueve a una capa a pantalla
@@ -431,6 +359,7 @@
       maxOverlay.addEventListener('click', e => { if (e.target === maxOverlay || e.target === root) restore(); });
       maxOverlay.appendChild(root);
       document.body.appendChild(maxOverlay);
+      if (window.ImageZoom) window.ImageZoom.enterScreen(maxOverlay);
       root.classList.add('layer-viewer--fill', 'is-maximized');
       prevBodyOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
@@ -446,9 +375,10 @@
       root.classList.remove('is-maximized');
       if (placeholder && placeholder.parentNode) placeholder.parentNode.replaceChild(root, placeholder);
       placeholder = null;
+      resetZoom();   // el zoom solo existe a pantalla completa
+      if (window.ImageZoom && maxOverlay) window.ImageZoom.exitScreen(maxOverlay);
       if (maxOverlay) maxOverlay.remove();
       maxOverlay = null;
-      resetZoom();   // el zoom solo existe a pantalla completa
       document.body.style.overflow = prevBodyOverflow;
       updateMaxBtn();
       layout();
@@ -555,12 +485,14 @@
         window.removeEventListener('keydown', onKey, true);
         window.removeEventListener('resize', layout);
         if (ro) ro.disconnect();
+        if (zoomer) zoomer.destroy();
         root.remove();
       },
     };
   }
 
-  window.LayerViewer = { mount, sets: LAYER_SETS };
+  // icons: los mismos iconos ⤢ / salir los usa el visor de fotos (js/main.js)
+  window.LayerViewer = { mount, sets: LAYER_SETS, icons: { max: ICON_MAX, min: ICON_MIN } };
 
   // Visores sueltos en cualquier página: <div data-layer-viewer="id"></div>
   function autoMount() {
