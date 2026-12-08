@@ -600,6 +600,21 @@ function initProjectsReveal() {
   items.forEach(item => item.addEventListener('animationend', e => {
     if (e.target === item && e.animationName === 'projectCardIn') item.style.setProperty('--i', 0);
   }));
+
+  // Al cambiar de filtro (evento lanzado por initFilter) se repite la cascada
+  // como feedback: las tarjetas visibles vuelven a ocultarse y se observan de
+  // nuevo, así las que quedan en pantalla entran escalonadas y las de más
+  // abajo aparecen al llegar a ellas con el scroll.
+  list.addEventListener('projects:filter', () => {
+    const visible = items.filter(item => item.style.display !== 'none');
+    visible.forEach(item => {
+      obs.unobserve(item);
+      item.classList.remove('in-view');
+      item.style.setProperty('--i', 0);
+    });
+    void list.offsetHeight;  // reflow: garantiza que la animación se reinicia
+    visible.forEach(item => obs.observe(item));
+  });
 }
 
 // ── Project filter ───────────────────────────────────────────
@@ -616,6 +631,8 @@ function initFilter() {
         const show = cat === 'all' || item.dataset.cat === cat;
         item.style.display = show ? '' : 'none';
       });
+      // Repite la cascada de entrada (ver initProjectsReveal)
+      document.querySelector('.project-list')?.dispatchEvent(new Event('projects:filter'));
     });
   });
 }

@@ -949,6 +949,17 @@ Novedades sesión 16 (diciembre 2026):
         .skills-reveal (clase en <html> que pone el JS) junto a las otras cascadas, reutiliza
         @keyframes projectCardIn; barra con transition-delay = --i × 0.12s + 0.3s. Visible
         sin animación con prefers-reduced-motion o si falla el JS
+  ✓ Proyectos (projects.html): la cascada de entrada se repite al pulsar un filtro (Todo /
+      3D / Arq. / Arte digital / Games), a petición del usuario, como feedback visual de
+      que la lista se ha actualizado
+      — js/main.js: initFilter(), tras mostrar/ocultar tarjetas, lanza el evento
+        'projects:filter' sobre .project-list. initProjectsReveal() lo escucha: a las
+        tarjetas visibles les quita in-view, fuerza un reflow y las vuelve a observar con
+        el mismo IntersectionObserver. Así las que quedan en pantalla entran escalonadas
+        (0,15s entre ellas, mismo projectCardIn) y las de más abajo aparecen al llegar a
+        ellas con el scroll, igual que en la carga inicial
+      — Sin cambios en CSS ni HTML. Sin IntersectionObserver o con prefers-reduced-motion
+        el filtro sigue funcionando sin animación, como antes
 
 Novedades sesión 15 (septiembre 2026):
   ✓ Preocupación del usuario: en contact.html se podía escribir cualquier texto en el campo
