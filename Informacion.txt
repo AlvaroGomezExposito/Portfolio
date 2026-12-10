@@ -325,9 +325,19 @@ entrar Robot Armado; sigue en el slideshow y en Proyectos).
 
 8. INICIO — STATS DEL HERO (index.html)
 
-  20+   Proyectos
   3+    Años exp.
   10+   Herramientas
+  (el "20+ Proyectos" se quitó en la sesión 16, a petición del usuario)
+
+  A la derecha del 10+, un recuadro (a.hero__tools, rejilla 6×2) que es un único
+  enlace a skills.html, con los logos en este orden: 3ds Max · Blender · ZBrush ·
+  Maya · Substance 3D Painter · Photoshop · After Effects · Arnold Renderer · Corona
+  Renderer · Marmoset Toolbag · tyFlow (ZBrush y tyFlow con .logo-white, como en
+  projects.html) y en la última celda "+5" (.hero__tools-more) = programas de
+  skills.html que no salen aquí: RizomUV, TopoGun, Unity, Godot y Git (no cuentan C#,
+  GDScript ni técnicas como PBR/UDIM). ⚠ Número escrito a mano: actualizarlo si
+  cambia la lista. Texto para lector de pantalla: data-i18n="hero.tools.more"
+  Rejilla de 4 columnas entre 901–1100px y en móvil (≤640px, celdas más pequeñas)
 
 
 9. ESTRUCTURA DE ASSETS
@@ -544,6 +554,9 @@ Completado:
       (antes estáticas) — ver sesión 16
   ✓ Visor de capas: se intuye que las franjas se pueden pulsar (aviso, barrido inicial,
       resaltado al pasar el ratón, teclado y lector de pantalla) — ver sesión 16
+  ✓ Inicio: fuera "20+ Proyectos"; quedan 3+ y 10+ y a su derecha un recuadro con los
+      logos de las herramientas + "+5", todo enlazado a Habilidades — ver sesión 16 y
+      sección 8
 
 Pendiente (Robot Armado):
   ▸ Enlace de YouTube del vídeo de la pestaña 3 (TODO-video3)
@@ -1072,6 +1085,26 @@ Novedades sesión 16 (diciembre 2026):
       — Probado en Chrome headless (escritorio 1440×900 y móvil 390×844 táctil, ES/EN):
         aviso, barrido de las 7 franjas, hover, Tab + Enter/Espacio, toque, cambio de
         idioma y que el aviso no vuelve al reabrir el modal; sin errores en consola
+  ✓ Inicio — stats del hero, a petición del usuario: quitado "20+ Proyectos" (y su
+      clave hero.stat1); quedan "3+ Años exp." y "10+ Herramientas", en ese orden
+      — Debajo, nueva fila .hero__tools con 11 logos (3ds Max, Blender, ZBrush, Maya,
+        Substance 3D Painter, Photoshop, After Effects, Arnold, Corona, Marmoset,
+        tyFlow), altura 1.45rem, sombra y leve subida al pasar el ratón (sin
+        animación con prefers-reduced-motion); title con el nombre de cada programa
+      — Al final "…" (Bebas Neue, gris; acento en hover/foco) enlazado a skills.html,
+        con texto oculto bilingüe para lector de pantalla: clave nueva hero.tools.more
+        ("Ver todas las herramientas" / "See all tools")
+      — Primero se probó con los logos al lado de las cifras en fila libre (se partían
+        en 2–3 filas) y luego en una fila propia debajo con "…"
+      — Seguimiento, a petición del usuario: logos a la derecha del 10+, ordenados en
+        un recuadro (rejilla 6×2; 4 columnas entre 901–1100px y ≤640px), "+5" en vez
+        de "…" (5 = RizomUV, TopoGun, Unity, Godot, Git; sus nombres en el title), y
+        todo el recuadro es un único <a href="skills.html"> → clic en cualquier logo
+        lleva a Habilidades (una sola parada de Tab). Borde y "+5" en acento al pasar
+        el ratón o con foco. Las cifras llevan flex-shrink:0 + nowrap para que el
+        recuadro no las parta. Probado en Chrome headless a 1920/1440/1101/1100/1000/
+        800/390/360px: en la misma fila que el 10+, sin desbordes, logos cargados
+      — css/style.css: bloque tras .hero__stat-label
 
 Novedades sesión 15 (septiembre 2026):
   ✓ Preocupación del usuario: en contact.html se podía escribir cualquier texto en el campo
