@@ -1124,6 +1124,9 @@ ul { list-style: none; }
   --lv-badge-bg: rgba(10, 10, 10, 0.65);           /* fondo del nombre en vista ampliada */
   --lv-badge-color: var(--accent);                 /* nombre de la capa ampliada */
   --lv-bg: var(--bg);                              /* fondo mientras carga / bandas */
+  --lv-hl-color: var(--accent);                    /* contorno de la franja resaltada (ratón / teclado) */
+  --lv-hl-fill: rgba(232, 224, 208, 0.08);         /* velo claro sobre la franja bajo el ratón */
+  --lv-sweep-fill: color-mix(in srgb, var(--accent) 22%, transparent); /* barrido inicial */
 
   position: relative;
   width: 100%;
@@ -1223,6 +1226,124 @@ ul { list-style: none; }
   text-transform: uppercase;
   color: var(--lv-label-color);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+/* ── Pistas de franjas seleccionables ────────────────────────
+   Resaltado (ratón, foco de teclado, barrido inicial), aviso superpuesto y
+   botones ocultos para teclado. Lógica en js/layer-viewer.js */
+.layer-viewer__label span {
+  transform-origin: 100% 50%;
+  transition: color 200ms ease, transform 200ms ease;
+}
+.layer-viewer__label.is-hot span {
+  color: var(--text);
+  transform: translateY(-50%) scale(1.15);
+}
+
+.layer-viewer__hl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 49;                 /* sobre las capas, bajo líneas y nombres */
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.layer-viewer__hl.is-on { opacity: 1; }
+.layer-viewer__hl-shape {
+  fill: var(--lv-hl-fill);
+  stroke: var(--lv-hl-color);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.layer-viewer__hl.is-sweep .layer-viewer__hl-shape { fill: var(--lv-sweep-fill); stroke: none; }
+.layer-viewer__hl.is-focus .layer-viewer__hl-shape { fill: none; stroke-width: 4px; }
+.layer-viewer.is-dragging .layer-viewer__hl,
+.layer-viewer.is-zoomed .layer-viewer__hl { opacity: 0; }
+
+/* Botones de franja: solo teclado / lector de pantalla (el foco se ve en .layer-viewer__hl) */
+.layer-viewer__strips {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+/* Aviso "Haz clic en una franja para ver su canal" (abajo, centrado). No
+   intercepta clics; se desvanece tras la primera interacción */
+.layer-viewer__hint {
+  position: absolute;
+  left: 50%;
+  bottom: 0.9rem;
+  z-index: 55;
+  width: max-content;                /* con left:50% el ancho se calcularía sobre medio visor */
+  max-width: calc(100% - 7rem);      /* deja libres el botón ⤢ y el contador */
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 1rem 0.5rem 0.8rem;
+  color: var(--text);
+  background: rgba(10, 10, 10, 0.72);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  transition: opacity 350ms ease, transform 350ms ease;
+}
+.layer-viewer__hint.is-shown { opacity: 1; transform: translate(-50%, 0); }
+.layer-viewer.is-full .layer-viewer__hint { opacity: 0; }
+.layer-viewer__hint-icon {
+  flex: none;
+  display: flex;
+  color: var(--accent);
+}
+.layer-viewer__hint.is-shown .layer-viewer__hint-icon svg {
+  animation: lv-hint-pulse 1.8s ease-in-out infinite;
+}
+@keyframes lv-hint-pulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.2); }
+}
+.layer-viewer__hint-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  line-height: 1.25;
+}
+.layer-viewer__hint-main {
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+}
+.layer-viewer__hint-sub {
+  font-family: var(--font-mono);
+  font-style: italic;
+  font-size: 0.85rem;
+  color: rgba(232, 224, 208, 0.7);
+}
+.layer-viewer.is-maximized .layer-viewer__hint { bottom: 1.25rem; }
+.layer-viewer.is-maximized .layer-viewer__hint-main { font-size: 0.9rem; }
+.layer-viewer.is-maximized .layer-viewer__hint-sub { font-size: 0.98rem; }
+@media (max-width: 600px) {
+  .layer-viewer__hint {
+    bottom: 0.45rem;
+    max-width: calc(100% - 5rem);
+    gap: 0.4rem;
+    padding: 0.3rem 0.7rem 0.3rem 0.55rem;
+  }
+  .layer-viewer__hint-text { gap: 0; line-height: 1.2; }
+  .layer-viewer__hint-icon svg { width: 13px; height: 13px; }
+  .layer-viewer__hint-main { font-size: 0.6rem; letter-spacing: 0; }
+  .layer-viewer__hint-sub { font-size: 0.66rem; }
 }
 
 /* Vista ampliada de una capa */
@@ -1346,7 +1467,11 @@ ul { list-style: none; }
   .layer-viewer__label,
   .layer-viewer__badge,
   .layer-viewer__status,
-  .layer-viewer-max { transition: none; }
+  .layer-viewer-max,
+  .layer-viewer__label span,
+  .layer-viewer__hl,
+  .layer-viewer__hint { transition: none; }
+  .layer-viewer__hint.is-shown .layer-viewer__hint-icon svg { animation: none; }
 }
 
 .gallery__prev,

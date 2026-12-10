@@ -429,6 +429,11 @@ Claves por sección:
     contact.availability       → "Disponibilidad" / "Availability"
     contact.available          → "Disponible para proyectos" / "Available for projects"
   footer.copy    → Copyright
+  layers.*       → Visor de capas (js/layer-viewer.js, que también lleva una copia de respaldo):
+    layers.hint / layers.hint.touch → "Haz clic / Toca una franja para ver su canal"
+    layers.hint.drag      → "Arrastra las líneas para ajustar las franjas"
+    layers.strip          → aria-label de cada franja: "Ver canal {name}" / "View {name} channel"
+    layers.strips         → aria-label del grupo: "Canales del material" / "Material channels"
 
 Bilingüismo en modal de proyecto: atributos data-title-en, data-desc-en, data-cat-en en cada .project-item
 Bilingüismo en slideshow hero: PROJECTS[] en initHeroSlideshow() contiene cat/catEn y name/nameEn
@@ -537,6 +542,8 @@ Completado:
   ✓ Fundido corto de los textos al cambiar de idioma, en toda la web — ver sesión 16
   ✓ Habilidades: tarjetas en cascada al hacer scroll y barras que avanzan, también en móvil
       (antes estáticas) — ver sesión 16
+  ✓ Visor de capas: se intuye que las franjas se pueden pulsar (aviso, barrido inicial,
+      resaltado al pasar el ratón, teclado y lector de pantalla) — ver sesión 16
 
 Pendiente (Robot Armado):
   ▸ Enlace de YouTube del vídeo de la pestaña 3 (TODO-video3)
@@ -1029,6 +1036,42 @@ Novedades sesión 16 (diciembre 2026):
       — Traducciones nuevas: gallery.maximize / gallery.minimize. CSS: bloque "VISOR DE
         FOTOS A PANTALLA COMPLETA: ZOOM Y BOTONES" en css/style.css; .gallery__download
         con transición de opacidad (el fundido de la descarga era instantáneo)
+  ✓ Visor de capas — pistas de que las franjas se pueden seleccionar, a petición del
+      usuario (los visitantes no descubrían la interacción). Opciones presentadas y
+      elegida la combinada; decisiones: palabra "canal" (canal del material), mencionar
+      que las franjas se ajustan arrastrando las líneas, y el aviso solo se oculta
+      durante esa visita (vuelve al recargar; sin localStorage). Todo dentro del
+      componente (js/layer-viewer.js + bloque "LAYER VIEWER" de css/style.css), así que
+      vale para cualquier visor actual o futuro (galería layers:<id> o data-layer-viewer)
+      — Aviso superpuesto abajo en el centro (.layer-viewer__hint): píldora oscura con
+        borde de acento, icono que late, "Haz clic en una franja para ver su canal"
+        (táctil, pointer:coarse: "Toca…") y debajo, en Cormorant cursiva, "Arrastra las
+        líneas para ajustar las franjas". No intercepta clics. Se va con fundido al
+        abrir un canal (clic, toque o teclado) o al arrastrar una línea; el estado es
+        común a todos los visores de la página (dismissHints) → al cerrar y reabrir el
+        modal no vuelve. width:max-content (con left:50% el ancho salía de medio visor
+        y en móvil se partía en 4 líneas); versión compacta ≤600px
+      — Barrido inicial: 0,7s después de cargar, una pasada de luz en color de acento
+        recorre las franjas de izquierda a derecha (150ms por franja), solo mientras el
+        aviso no se ha cerrado. Constantes SWEEP_DELAY / SWEEP_STEP
+      — Ratón encima de una franja: contorno en var(--accent) con su forma diagonal +
+        velo claro, y su nombre se aclara y crece (.layer-viewer__label.is-hot). Polígono
+        en un SVG propio (.layer-viewer__hl), bajo líneas y nombres. Variables nuevas
+        --lv-hl-color, --lv-hl-fill, --lv-sweep-fill
+      — Teclado / lector de pantalla: un <button> oculto por franja (.layer-viewer__strips,
+        role="group"), aria-label "Ver canal X", aria-pressed en el canal abierto. Tab
+        recorre las franjas (foco visible = contorno grueso de acento), Enter/Espacio abre
+        el canal; con un canal abierto solo ese botón queda en el Tab y Enter vuelve a las
+        franjas (el foco se ve como recuadro entero). Los clics de ratón siguen yendo por
+        stripAt()
+      — Textos: claves layers.* en TRANSLATIONS (js/main.js); el aviso lleva data-i18n
+        (traducción con el fundido de la web) y un MutationObserver sobre <html lang>
+        repinta aria-labels, botón ⤢ y descarga. Arreglo de paso: el aria-label del botón
+        ⤢ del visor no se traducía al cambiar de idioma con el visor abierto
+      — prefers-reduced-motion: sin barrido, sin latido del icono y sin transiciones
+      — Probado en Chrome headless (escritorio 1440×900 y móvil 390×844 táctil, ES/EN):
+        aviso, barrido de las 7 franjas, hover, Tab + Enter/Espacio, toque, cambio de
+        idioma y que el aviso no vuelve al reabrir el modal; sin errores en consola
 
 Novedades sesión 15 (septiembre 2026):
   ✓ Preocupación del usuario: en contact.html se podía escribir cualquier texto en el campo

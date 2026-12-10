@@ -114,6 +114,12 @@ const TRANSLATIONS = {
     'gallery.maximize': 'Ver en pantalla completa',
     'gallery.minimize': 'Salir de pantalla completa',
 
+    'layers.hint':       'Haz clic en una franja para ver su canal',
+    'layers.hint.touch': 'Toca una franja para ver su canal',
+    'layers.hint.drag':  'Arrastra las líneas para ajustar las franjas',
+    'layers.strip':      'Ver canal {name}',
+    'layers.strips':     'Canales del material',
+
     'privacy.eyebrow': 'Legal',
     'privacy.title':   'Política de Privacidad',
     'privacy.sub':     'Cómo se recogen, usan y protegen tus datos al visitar este portfolio.',
@@ -243,6 +249,12 @@ const TRANSLATIONS = {
     'gallery.download': 'Download',
     'gallery.maximize': 'View full screen',
     'gallery.minimize': 'Exit full screen',
+
+    'layers.hint':       'Click a strip to view its channel',
+    'layers.hint.touch': 'Tap a strip to view its channel',
+    'layers.hint.drag':  'Drag the lines to adjust the strips',
+    'layers.strip':      'View {name} channel',
+    'layers.strips':     'Material channels',
 
     'privacy.eyebrow': 'Legal',
     'privacy.title':   'Privacy Policy',

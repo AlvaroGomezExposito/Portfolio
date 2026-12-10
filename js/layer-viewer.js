@@ -14,6 +14,11 @@
      Motor de zoom compartido con el visor de fotos: js/image-zoom.js (debe
      cargarse antes que este archivo)
    - En móvil, al maximizar se pide la pantalla completa del navegador
+   - Pistas de que las franjas se pueden pulsar: aviso superpuesto ("Haz clic
+     en una franja…", versión táctil "Toca…") que se va tras la primera
+     interacción y no vuelve hasta recargar; barrido de luz inicial por las
+     franjas; resaltado de la franja bajo el ratón; franjas enfocables con
+     teclado (un <button> oculto por franja, Enter/Espacio, foco visible)
    Sin librerías. Estilos y variables: bloque "LAYER VIEWER" de css/style.css.
 
    Uso:
@@ -50,6 +55,62 @@
   const ICON_MIN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  const ICON_CLICK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l6.5 15.5 2.3-6.7 6.7-2.3L4 4z"/><path d="M13.2 13.2l5.3 5.3"/></svg>';
+  const ICON_TAP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" opacity="0.5"/></svg>';
+
+  const SWEEP_DELAY = 700;     // ms desde que carga el visor hasta el barrido inicial
+  const SWEEP_STEP = 150;      // ms que se ilumina cada franja durante el barrido
+
+  // ── Textos ───────────────────────────────────────────────────
+  // Se leen del objeto TRANSLATIONS de js/main.js (claves layers.* y gallery.*);
+  // esta copia solo se usa si el visor está en una página sin main.js.
+  const TEXT_FALLBACK = {
+    es: {
+      'layers.hint': 'Haz clic en una franja para ver su canal',
+      'layers.hint.touch': 'Toca una franja para ver su canal',
+      'layers.hint.drag': 'Arrastra las líneas para ajustar las franjas',
+      'layers.strip': 'Ver canal {name}',
+      'layers.strips': 'Canales del material',
+      'gallery.download': 'Descargar',
+      'gallery.maximize': 'Ver en pantalla completa',
+      'gallery.minimize': 'Salir de pantalla completa',
+    },
+    en: {
+      'layers.hint': 'Click a strip to view its channel',
+      'layers.hint.touch': 'Tap a strip to view its channel',
+      'layers.hint.drag': 'Drag the lines to adjust the strips',
+      'layers.strip': 'View {name} channel',
+      'layers.strips': 'Material channels',
+      'gallery.download': 'Download',
+      'gallery.maximize': 'View full screen',
+      'gallery.minimize': 'Exit full screen',
+    },
+  };
+  function isEs() { return (document.documentElement.lang || '').toLowerCase().startsWith('es'); }
+  function txt(key, vars) {
+    const lang = isEs() ? 'es' : 'en';
+    let s = null;
+    // eslint-disable-next-line no-undef
+    try { s = TRANSLATIONS[lang][key]; } catch (_) { /* página sin main.js */ }
+    if (!s) s = TEXT_FALLBACK[lang][key] || key;
+    return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)) : s;
+  }
+
+  function isTouch() { return matchMedia('(pointer: coarse)').matches; }
+  function reducedMotion() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+  // ── Aviso "haz clic en una franja" ───────────────────────────
+  // Compartido por todos los visores de la página: la primera interacción con
+  // cualquiera (abrir un canal o arrastrar una línea) lo oculta en todos, y no
+  // vuelve a salir hasta recargar la página (a propósito, sin localStorage).
+  let hintDismissed = false;
+  const hintListeners = new Set();
+  function dismissHints() {
+    if (hintDismissed) return;
+    hintDismissed = true;
+    hintListeners.forEach(fn => fn());
+  }
 
   function cssNumber(el, name, fallback) {
     const v = parseFloat(getComputedStyle(el).getPropertyValue(name));
@@ -128,6 +189,55 @@
       return wrap;
     });
 
+    // Resaltado de una franja (ratón encima, foco de teclado o barrido inicial):
+    // un polígono con la forma diagonal de la franja. Va en su propio SVG para
+    // seguir visible con la capa ampliada (foco de teclado = recuadro entero).
+    const hlSvg = document.createElementNS(SVG_NS, 'svg');
+    hlSvg.setAttribute('class', 'layer-viewer__hl');
+    hlSvg.setAttribute('viewBox', '0 0 100 100');
+    hlSvg.setAttribute('preserveAspectRatio', 'none');
+    hlSvg.setAttribute('aria-hidden', 'true');
+    const hlPoly = document.createElementNS(SVG_NS, 'polygon');
+    hlPoly.setAttribute('class', 'layer-viewer__hl-shape');
+    hlSvg.appendChild(hlPoly);
+    stage.appendChild(hlSvg);
+
+    // Teclado y lectores de pantalla: un botón oculto por franja (Tab llega a
+    // cada una, Enter/Espacio abre su canal y, sobre el canal abierto, vuelve a
+    // las franjas). No reciben clics de ratón: esos van por stripAt().
+    const stripsWrap = document.createElement('div');
+    stripsWrap.className = 'layer-viewer__strips';
+    stripsWrap.setAttribute('role', 'group');
+    const stripBtns = layers.map((l, k) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'layer-viewer__strip';
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', e => {
+        e.stopPropagation();
+        if (full === k) exitFull(); else enterFull(k);
+      });
+      b.addEventListener('focus', () => { focusK = k; updateHl(); });
+      b.addEventListener('blur', () => { if (focusK === k) { focusK = -1; updateHl(); } });
+      stripsWrap.appendChild(b);
+      return b;
+    });
+    stage.appendChild(stripsWrap);
+
+    // Aviso superpuesto; los textos llevan data-i18n para que el cambio de
+    // idioma de main.js los traduzca con su fundido
+    const hintKey = isTouch() ? 'layers.hint.touch' : 'layers.hint';
+    let hint = null;
+    if (!hintDismissed) {
+      hint = document.createElement('div');
+      hint.className = 'layer-viewer__hint';
+      hint.setAttribute('aria-hidden', 'true');   // los botones de franja ya lo dicen
+      hint.innerHTML = `<span class="layer-viewer__hint-icon">${isTouch() ? ICON_TAP : ICON_CLICK}</span>`
+        + `<span class="layer-viewer__hint-text"><span class="layer-viewer__hint-main" data-i18n="${hintKey}"></span>`
+        + '<span class="layer-viewer__hint-sub" data-i18n="layers.hint.drag"></span></span>';
+      stage.appendChild(hint);
+    }
+
     const badge = document.createElement('div');
     badge.className = 'layer-viewer__badge';
     stage.appendChild(badge);
@@ -168,6 +278,8 @@
     let ro = null;
     let maximized = false;
     let maxOverlay = null, placeholder = null, prevBodyOverflow = '';
+    let hoverK = -1, focusK = -1, sweepK = -1;   // franja resaltada por ratón / teclado / barrido
+    let sweepTimer = null;
 
     function readSlope() {
       const tilt = cssNumber(root, '--lv-tilt', 10) * Math.PI / 180;
@@ -215,6 +327,25 @@
           el.setAttribute('x2', x2); el.setAttribute('y2', 100);
         });
       });
+      updateHl();
+    }
+
+    // Prioridad: foco de teclado > ratón > barrido. Ratón y barrido solo en la
+    // vista de franjas; el foco también con el canal abierto (recuadro entero).
+    function updateHl() {
+      let k = -1, mode = '';
+      if (focusK !== -1) { k = focusK; mode = 'focus'; }
+      else if (full === -1 && hoverK !== -1) { k = hoverK; mode = 'hover'; }
+      else if (full === -1 && sweepK !== -1) { k = sweepK; mode = 'sweep'; }
+      hlSvg.classList.toggle('is-on', k !== -1);
+      ['focus', 'hover', 'sweep'].forEach(m => hlSvg.classList.toggle('is-' + m, m === mode));
+      if (k !== -1) {   // sin franja se conservan los puntos para que el fundido no salte
+        const pts = full === k
+          ? '0,0 100,0 100,100 0,100'
+          : `${lineX(k, 0) * 100},0 ${lineX(k + 1, 0) * 100},0 ${lineX(k + 1, 1) * 100},100 ${lineX(k, 1) * 100},100`;
+        hlPoly.setAttribute('points', pts);
+      }
+      labels.forEach((l, i) => l.classList.toggle('is-hot', i === k && full === -1));
     }
 
     // Modo fill: la caja tiene su propia proporción (16:9 en el modal), así que
@@ -257,6 +388,7 @@
     let drag = null;
     function onHitDown(e) {
       if (full !== -1) return;
+      dismissHints();
       const i = parseInt(e.currentTarget.dataset.index, 10);
       const rect = stage.getBoundingClientRect();
       drag = { i, pointerId: e.pointerId, offset: pos[i] - (e.clientX - rect.left) / rect.width, el: e.currentTarget };
@@ -291,6 +423,47 @@
       // Táctil: que arrastrar una línea nunca desplace la página/modal
       l.hit.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
     });
+
+    // ── Ratón encima de una franja → resaltado ─────────────────
+    // (en táctil no hay hover: ahí la pista es el aviso y el barrido inicial)
+    stage.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
+      const t = e.target;
+      const onControl = t && t.closest && t.closest('.layer-viewer__hit, .layer-viewer__max, .layer-viewer__download');
+      const k = full === -1 && !drag && !onControl ? stripAt(e.clientX, e.clientY) : -1;
+      if (k !== hoverK) { hoverK = k; updateHl(); }
+    });
+    stage.addEventListener('pointerleave', () => {
+      if (hoverK !== -1) { hoverK = -1; updateHl(); }
+    });
+
+    // ── Barrido inicial: una pasada de luz por las franjas ─────
+    function startSweep() {
+      if (hintDismissed || reducedMotion()) return;
+      let k = 0;
+      const step = () => {
+        if (destroyed || hintDismissed || full !== -1 || k >= N) { stopSweep(); return; }
+        sweepK = k++;
+        updateHl();
+        sweepTimer = setTimeout(step, SWEEP_STEP);
+      };
+      sweepTimer = setTimeout(step, SWEEP_DELAY);
+    }
+    function stopSweep() {
+      clearTimeout(sweepTimer);
+      sweepTimer = null;
+      if (sweepK !== -1) { sweepK = -1; updateHl(); }
+    }
+
+    function hideHint() {
+      stopSweep();
+      if (!hint) return;
+      const h = hint;
+      hint = null;
+      h.classList.remove('is-shown');
+      setTimeout(() => h.remove(), reducedMotion() ? 0 : 400);
+    }
+    hintListeners.add(hideHint);
 
     // ── Zoom sobre la capa ampliada (solo a pantalla completa) ──
     // Motor compartido con el visor de fotos (js/image-zoom.js): rueda o
@@ -338,11 +511,8 @@
     // ── Maximizar el visor completo ────────────────────────────
     // El mismo visor (mismo DOM y estado) se mueve a una capa a pantalla
     // completa y vuelve a su sitio al cerrar: las líneas conservan su posición.
-    function isEs() { return (document.documentElement.lang || '').toLowerCase().startsWith('es'); }
     function updateMaxBtn() {
-      const label = maximized
-        ? (isEs() ? 'Salir de pantalla completa' : 'Exit full screen')
-        : (isEs() ? 'Ver en pantalla completa' : 'View full screen');
+      const label = txt(maximized ? 'gallery.minimize' : 'gallery.maximize');
       maxBtn.innerHTML = maximized ? ICON_MIN : ICON_MAX;
       maxBtn.setAttribute('aria-label', label);
       maxBtn.title = label;
@@ -389,21 +559,46 @@
       e.stopPropagation();
       maximized ? restore() : maximize();
     });
-    updateMaxBtn();
-
     function updateDownload() {
       const url = full !== -1 && layers[full].download;
       dlBtn.hidden = !url;
       if (!url) return;
-      const text = isEs() ? 'Descargar' : 'Download';
+      const text = txt('gallery.download');
       dlBtn.href = url;
       dlBtn.setAttribute('aria-label', `${text} — ${layers[full].name}`);
       dlBtn.querySelector('.gallery__download-text').textContent = text;
     }
 
+    // Botones de franja: aria-pressed en el canal abierto y, con un canal
+    // abierto, solo ese queda en el orden de Tab (Enter sobre él = volver)
+    function updatePressed() {
+      stripBtns.forEach((b, i) => {
+        b.setAttribute('aria-pressed', String(i === full));
+        b.tabIndex = full === -1 || i === full ? 0 : -1;
+      });
+    }
+
+    // Textos que dependen del idioma; se repintan al cambiar <html lang>
+    function updateTexts() {
+      stripsWrap.setAttribute('aria-label', txt('layers.strips'));
+      stripBtns.forEach((b, k) => b.setAttribute('aria-label', txt('layers.strip', { name: layers[k].name })));
+      if (hint) {
+        hint.querySelector('.layer-viewer__hint-main').textContent = txt(hintKey);
+        hint.querySelector('.layer-viewer__hint-sub').textContent = txt('layers.hint.drag');
+      }
+      updateMaxBtn();
+      updateDownload();
+    }
+    const langObserver = new MutationObserver(updateTexts);
+    langObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+
     function enterFull(k) {
+      dismissHints();
       resetZoom();
+      // si el foco de teclado estaba en otra franja, pasa a la del canal abierto
+      if (focusK !== -1 && focusK !== k) stripBtns[k].focus({ preventScroll: true });
       full = k;
+      updatePressed();
       updateDownload();
       badge.textContent = layers[k].name;
       imgs[k].style.zIndex = String(N + 1);
@@ -416,6 +611,7 @@
       resetZoom();
       const k = full;
       full = -1;
+      updatePressed();
       updateDownload();
       root.classList.remove('is-full');
       render();
@@ -429,6 +625,9 @@
       const dur = cssNumber(root, '--lv-duration', 350);
       setTimeout(resetOrder, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : dur);
     }
+
+    updateTexts();
+    updatePressed();
 
     // Esc: primero sale de la capa ampliada, luego de la pantalla completa.
     // Escucha en captura en window para adelantarse a otros manejadores (p. ej.
@@ -463,6 +662,8 @@
       ratio = imgs[0].naturalWidth / imgs[0].naturalHeight || ratio;
       layout();
       root.classList.add('is-ready');
+      if (hint) requestAnimationFrame(() => { if (hint) hint.classList.add('is-shown'); });
+      startSweep();
       if ('ResizeObserver' in window) {
         ro = new ResizeObserver(() => layout());
         ro.observe(root);
@@ -482,6 +683,9 @@
       destroy() {
         destroyed = true;
         if (maximized) restore();
+        stopSweep();
+        hintListeners.delete(hideHint);
+        langObserver.disconnect();
         window.removeEventListener('keydown', onKey, true);
         window.removeEventListener('resize', layout);
         if (ro) ro.disconnect();
